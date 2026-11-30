@@ -10,7 +10,7 @@
     @stack('scripts')
 </head>
 <body class="bg-light">
-    <nav class="navbar navbar-expand-lg navbar-dark fe-navbar" aria-label="Main navigation">
+    <nav class="navbar navbar-expand-xl navbar-dark fe-navbar" aria-label="Main navigation">
         <div class="container-fluid">
             <a class="navbar-brand fw-bold" href="{{ url('/') }}">
                 Fin<span class="fe-brand-mark">Events</span> ERP
@@ -26,8 +26,11 @@
                 @auth
                     @if (session('mfa_verified_at'))
                         <ul class="navbar-nav me-auto">
+                            <li class="nav-item"><a class="nav-link" href="{{ route('clients.index') }}">Clients</a></li>
+                            <li class="nav-item"><a class="nav-link" href="{{ route('projects.index') }}">Projects</a></li>
                             @can('viewAny', \App\Models\Person::class)
                                 <li class="nav-item"><a class="nav-link" href="{{ route('people.index') }}">People</a></li>
+                                <li class="nav-item"><a class="nav-link" href="{{ route('organisation') }}">Organisation</a></li>
                             @endcan
                             @can('viewAny', \App\Models\AuditEvent::class)
                                 <li class="nav-item"><a class="nav-link" href="{{ route('audit-log.index') }}">Audit log</a></li>
@@ -35,21 +38,25 @@
                             @can('viewAny', \App\Models\AccessReview::class)
                                 <li class="nav-item"><a class="nav-link" href="{{ route('access-review.index') }}">Access review</a></li>
                             @endcan
-                            @foreach (config('finevents.modules') as $module)
-                                <li class="nav-item">
-                                    <span class="nav-link fe-nav-later" aria-disabled="true"
-                                          title="{{ $module['phase'] ? 'Arrives in Phase '.$module['phase'] : 'Planned after v1' }}">
-                                        {{ $module['label'] }}
-                                    </span>
-                                </li>
-                            @endforeach
+                            <li class="nav-item dropdown">
+                                <a class="nav-link dropdown-toggle fe-nav-later" href="#" role="button" data-bs-toggle="dropdown" aria-expanded="false">Coming later</a>
+                                <ul class="dropdown-menu">
+                                    @foreach (config('finevents.modules') as $module)
+                                        <li>
+                                            <span class="dropdown-item-text text-nowrap" title="{{ $module['phase'] ? 'Arrives in Phase '.$module['phase'] : 'Planned after v1' }}">
+                                                {{ $module['label'] }} <span class="text-muted small">{{ $module['phase'] ? 'Arrives in Phase '.$module['phase'] : 'after v1' }}</span>
+                                            </span>
+                                        </li>
+                                    @endforeach
+                                </ul>
+                            </li>
                         </ul>
                     @endif
                     <div class="d-flex align-items-center ms-auto gap-3">
-                        <span class="navbar-text text-white small">{{ auth()->user()->full_name }}</span>
+                        <span class="navbar-text text-white small text-nowrap">{{ auth()->user()->full_name }}</span>
                         <form method="POST" action="{{ route('sign-out') }}" class="m-0">
                             @csrf
-                            <button type="submit" class="btn btn-sm btn-outline-light">Sign out</button>
+                            <button type="submit" class="btn btn-sm btn-outline-light text-nowrap">Sign out</button>
                         </form>
                     </div>
                 @endauth

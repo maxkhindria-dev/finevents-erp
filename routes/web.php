@@ -9,6 +9,9 @@ use App\Http\Controllers\People\PeopleController;
 use App\Http\Controllers\People\PersonAccessController;
 use App\Http\Controllers\Security\AccessReviewController;
 use App\Http\Controllers\Security\AuditLogController;
+use App\Http\Controllers\Work\ClientController;
+use App\Http\Controllers\Work\OrganisationController;
+use App\Http\Controllers\Work\ProjectController;
 use Illuminate\Support\Facades\Route;
 
 /*
@@ -62,6 +65,29 @@ Route::middleware(['auth', 'mfa'])->group(function () {
     Route::post('/people', [PeopleController::class, 'store'])->middleware('can:viewAny,App\\Models\\Person')->name('people.store');
     Route::get('/people/{person}', [PeopleController::class, 'show'])->middleware('can:view,person')->name('people.show');
     Route::put('/people/{person}', [PeopleController::class, 'update'])->middleware('can:update,person')->name('people.update');
+
+    // Core records. Lists show only what the viewer may see; every action is re-checked.
+    Route::get('/organisation', [OrganisationController::class, 'index'])->middleware('can:viewAny,App\\Models\\Entity')->name('organisation');
+    Route::put('/entities/{entity}', [OrganisationController::class, 'updateEntity'])->middleware('can:update,entity')->name('entities.update');
+    Route::post('/teams', [OrganisationController::class, 'storeTeam'])->middleware('can:viewAny,App\\Models\\Team')->name('teams.store');
+    Route::put('/teams/{team}', [OrganisationController::class, 'updateTeam'])->middleware('can:update,team')->name('teams.update');
+
+    Route::get('/clients', [ClientController::class, 'index'])->middleware('can:viewAny,App\\Models\\Client')->name('clients.index');
+    Route::get('/clients/new', [ClientController::class, 'create'])->middleware('can:viewAny,App\\Models\\Client')->name('clients.create');
+    Route::post('/clients', [ClientController::class, 'store'])->middleware('can:viewAny,App\\Models\\Client')->name('clients.store');
+    Route::get('/clients/{client}', [ClientController::class, 'show'])->middleware('can:view,client')->name('clients.show');
+    Route::get('/clients/{client}/edit', [ClientController::class, 'edit'])->middleware('can:update,client')->name('clients.edit');
+    Route::put('/clients/{client}', [ClientController::class, 'update'])->middleware('can:update,client')->name('clients.update');
+    Route::put('/clients/{client}/members', [ClientController::class, 'setMembers'])->middleware('can:update,client')->name('clients.members');
+
+    Route::get('/projects', [ProjectController::class, 'index'])->middleware('can:viewAny,App\\Models\\Project')->name('projects.index');
+    Route::get('/projects/new', [ProjectController::class, 'create'])->middleware('can:viewAny,App\\Models\\Project')->name('projects.create');
+    Route::post('/projects', [ProjectController::class, 'store'])->middleware('can:viewAny,App\\Models\\Project')->name('projects.store');
+    Route::get('/projects/{project}', [ProjectController::class, 'show'])->middleware('can:view,project')->name('projects.show');
+    Route::get('/projects/{project}/edit', [ProjectController::class, 'edit'])->middleware('can:update,project')->name('projects.edit');
+    Route::put('/projects/{project}', [ProjectController::class, 'update'])->middleware('can:update,project')->name('projects.update');
+    Route::put('/projects/{project}/members', [ProjectController::class, 'setMembers'])->middleware('can:manageMembers,project')->name('projects.members');
+    Route::put('/projects/{project}/budget', [ProjectController::class, 'setBudget'])->middleware('can:update,project')->name('projects.budget');
 
     // Audit log (Owner and Super Admins; exporting is Owner only) and the quarterly access review.
     Route::get('/audit-log', [AuditLogController::class, 'index'])->middleware('can:viewAny,App\\Models\\AuditEvent')->name('audit-log.index');
