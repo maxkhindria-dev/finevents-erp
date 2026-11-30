@@ -26,6 +26,9 @@
                 @auth
                     @if (session('mfa_verified_at'))
                         <ul class="navbar-nav me-auto">
+                            @can('viewAny', \App\Models\Person::class)
+                                <li class="nav-item"><a class="nav-link" href="{{ route('people.index') }}">People</a></li>
+                            @endcan
                             @foreach (config('finevents.modules') as $module)
                                 <li class="nav-item">
                                     <span class="nav-link fe-nav-later" aria-disabled="true"

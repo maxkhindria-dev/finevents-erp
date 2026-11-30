@@ -53,6 +53,10 @@ return [
     // The break-glass account: a short session, every use alerted.
     'break_glass_session_minutes' => 60,
 
+    // Suggested access period for new freelancers (open question for Max;
+    // admins can change the date on each invitation).
+    'freelancer_default_days' => 90,
+
     // Sign-in rules (CLAUDE.md §5.1).
     'session_max_hours' => 12,       // signed out 12 hours after signing in, whatever happens
     'mfa_fresh_minutes' => 10,       // sensitive actions need an MFA check this recent
