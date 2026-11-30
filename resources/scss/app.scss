@@ -51,3 +51,13 @@ $border-radius: .375rem;
     color: $fe-blue;
     font-weight: 700;
 }
+
+// Menu items never break across two lines.
+.fe-navbar .nav-link {
+    white-space: nowrap;
+}
+
+// "Coming later" stays readable but clearly secondary.
+.fe-navbar .dropdown-toggle.fe-nav-later {
+    cursor: pointer;
+}

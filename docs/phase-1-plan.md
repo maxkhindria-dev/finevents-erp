@@ -117,7 +117,8 @@ Each pull request gets a plain-English summary and "how to test on staging" step
 | 4a. Google sign-in, authenticator-app MFA, session rules | ✅ Merged ([#13](https://github.com/maxkhindria-dev/finevents-erp/pull/13)) | See step 4a notes below. |
 | 4b. Passkeys / hardware keys for Owner and Super Admins, break-glass account | ✅ Merged ([#15](https://github.com/maxkhindria-dev/finevents-erp/pull/15)) | See step 4b notes below. |
 | 5. People admin: list, invite, details, role, access, offboarding | ✅ Merged ([#16](https://github.com/maxkhindria-dev/finevents-erp/pull/16)) | See step 5 notes below. |
-| 6. Audit log viewer, access review, Owner alerts | In review | See step 6 notes below. |
+| 6. Audit log viewer, access review, Owner alerts | In review ([#17](https://github.com/maxkhindria-dev/finevents-erp/pull/17)) | See step 6 notes below. |
+| 7. Organisation, clients and projects screens | In review | See step 7 notes below. |
 
 ### Step 2 notes (decisions made while building)
 - **People are the login identity.** There is no separate "users" table and no passwords. Role and status can't be set by mass assignment; they change only through permission-checked actions.
@@ -211,3 +212,25 @@ Each pull request gets a plain-English summary and "how to test on staging" step
 - **Every 403 for a signed-in person** is logged (`access.denied`). Hidden records answer "not found" and are not counted, since for that person they don't exist.
 - **Fixed:** the audit log now records IP and country in tests as well as real requests. Before, the test environment was treated like a command-line job.
 - **Possible later improvement:** show the before/after changes in the viewer in plain language rather than raw JSON.
+
+### Step 7 notes
+- **Organisation page (Admins and above):** the three entities and their teams. Only the Owner and Super Admins change entity settings (name, currency, accounting system) or teams.
+- **Clients:** a list (only the clients each person may see), plus add, edit and a client page with its projects. Named people can be given access to a client directly (for example, someone preparing a pitch); every change is audited.
+- **Projects:**
+  - a list with search and a status filter, plus create, edit and a project page;
+  - **codes are generated automatically** per entity and year (FR-2026-001, …), and never repeat, even for projects the creator can't see; two simultaneous creations simply take consecutive numbers;
+  - **the project team decides who sees a project.** Every change is audited, and admins can only add people they can see themselves.
+- **Budget:** shown and editable only with the **deal-values permission** for the project's entity (or by leadership). It is stored encrypted, and an expired permission hides it.
+- **Nothing is deleted:** projects are closed by setting their status to completed or cancelled, so history is kept.
+- **Drive folder IDs** are validated, so only a bare folder ID is accepted, never a link to another site.
+- **Menu:** future modules are grouped under "Coming later", so the menu stays on one line.
+
+## Phase 1: what's left before sign-off
+
+All seven build steps are done. To finish Phase 1 (CLAUDE.md §7: "a tested release on staging that Max signs off"):
+1. **Hosting:** create the Laravel Cloud staging environment, managed MySQL (with `log_bin_trust_function_creators = 1`), Redis, and write-once storage for the audit archive.
+2. **Google:** the OAuth client (Internal) and Workspace 2-Step Verification enforcement.
+3. **Email:** a transactional email provider with SPF, DKIM and DMARC.
+4. **Secrets** from Dashlane into Laravel Cloud, following `docs/deployment-checklist.md`.
+5. **First accounts:** `finevents:owner:create`, register two security keys, run the break-glass setup, invite Solene, Sarah and Elodie.
+6. **Max's sign-off on staging:** try each role, offboard a test account, check the audit log and the access review.
