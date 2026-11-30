@@ -4,8 +4,10 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="robots" content="noindex, nofollow">
+    <meta name="csrf-token" content="{{ csrf_token() }}">
     <title>@yield('title', 'Home') · FinEvents ERP</title>
     @vite(['resources/scss/app.scss', 'resources/js/app.js'])
+    @stack('scripts')
 </head>
 <body class="bg-light">
     <nav class="navbar navbar-expand-lg navbar-dark fe-navbar" aria-label="Main navigation">
@@ -45,6 +47,14 @@
             </div>
         </div>
     </nav>
+
+    @auth
+        @if (auth()->user()->is_break_glass)
+            <div class="alert alert-danger rounded-0 mb-0 text-center fw-bold" role="alert">
+                Break-glass session. The Owner has been alerted, every action is logged, and this session ends within an hour.
+            </div>
+        @endif
+    @endauth
 
     <main class="container py-4">
         @if (session('status'))

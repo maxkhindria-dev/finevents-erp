@@ -7,6 +7,8 @@ Brief dated 26 Nov 2026 · Owner: Max. Keep this file updated as decisions chang
 - **Permissions:** every model uses `ScopedToViewer` and implements `HasVisibilityRules`; every model has a policy in `app/Policies`; any change to who-sees-what updates `tests/Feature/Permissions` first. Trusted background work uses `app(AccessContext::class)->runAsSystem(...)`, never `withoutGlobalScopes()`.
 - **Audit:** every model also uses `Audited`. Never write to `audit_events` except through `AuditLogger`. A new sensitive table goes in `DatabasePrivileges::SENSITIVE_TABLES` and uses the sensitive connection. A new deployment requirement goes in `docs/deployment-checklist.md`.
 
+- **Dependencies:** add releases that have been public for at least 14 days, **unless a newer release fixes a known vulnerability** (`composer audit` / `npm audit`), in which case use the lowest fixed version. Never add a package with an open advisory.
+
 - Start each phase in plan mode: propose the database tables, screens and tests, and wait for Max's approval before coding.
 - Write automated tests for every permission rule (each role, each entity) alongside the feature.
 - Never commit secrets; use `.env.example` with placeholder names only.
@@ -231,3 +233,4 @@ Each phase ends with a tested release on staging that Max signs off before the n
 | 2026-11-27 | Step 2 built: `people` table is the login identity (no passwords); single Owner enforced by MySQL; budgets need the deal-values grant; deny-by-default record filters with explicit `runAsSystem()`; layer 3 (MySQL users) moves to step 3 with the audit log | Claude Code |
 | 2026-11-27 | Step 3 built: HMAC-sealed append-only audit log (triggers + app login has SELECT/INSERT only), daily verify and archive; layer 3 = three MySQL logins (app, sensitive, migrator) applied by `finevents:db:privileges`; deployment requirements in `docs/deployment-checklist.md` | Claude Code |
 | 2026-11-27 | Step 4 split: 4a = Google sign-in (Workspace domain + invited + same Google account), authenticator-app MFA with recovery codes, 12 h session limit, `mfa.fresh` for sensitive actions; 4b = passkeys for Owner/Super Admin and break-glass. New dependencies held to releases at least 14 days old | Claude Code |
+| 2026-11-30 | Step 4b built: passkeys/hardware keys required for Owner and Super Admins (authenticator codes refused for them); sealed break-glass account (passphrase + code, offline; every attempt emailed and audited; 1-hour sessions; never via Google). Dependency rule: security fixes override the 14-day wait | Claude Code |

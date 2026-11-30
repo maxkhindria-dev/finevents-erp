@@ -100,6 +100,11 @@ class TwoFactorController extends Controller
         $person = $request->user();
         abort_unless($person instanceof Person, 403);
 
+        // The Owner and Super Admins must use a passkey or security key (CLAUDE.md §5.1).
+        if ($person->requiresPasskey()) {
+            abort(redirect()->route($person->passkeys()->exists() ? 'passkeys.challenge' : 'passkeys.setup'));
+        }
+
         return $person;
     }
 }

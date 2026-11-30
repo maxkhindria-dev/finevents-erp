@@ -37,6 +37,7 @@ use Illuminate\Support\Facades\DB;
  * @property Carbon|null $last_login_at
  * @property Classification $classification
  * @property int|null $created_by
+ * @property bool $is_break_glass
  */
 class Person extends Authenticatable implements HasVisibilityRules
 {
@@ -65,6 +66,7 @@ class Person extends Authenticatable implements HasVisibilityRules
         'team_id' => null,
         'access_expires_at' => null,
         'last_login_at' => null,
+        'is_break_glass' => false,
         'role' => 'user',
         'kind' => 'employee',
         'status' => 'active',
@@ -72,7 +74,7 @@ class Person extends Authenticatable implements HasVisibilityRules
     ];
 
     /** @var list<string> */
-    protected $hidden = ['google_id', 'owner_slot'];
+    protected $hidden = ['google_id', 'owner_slot', 'break_glass_slot'];
 
     protected function casts(): array
     {
@@ -83,6 +85,7 @@ class Person extends Authenticatable implements HasVisibilityRules
             'classification' => Classification::class,
             'access_expires_at' => 'datetime',
             'last_login_at' => 'datetime',
+            'is_break_glass' => 'boolean',
         ];
     }
 
@@ -147,6 +150,21 @@ class Person extends Authenticatable implements HasVisibilityRules
     public function isLeadership(): bool
     {
         return $this->role->isLeadership();
+    }
+
+    /**
+     * The Owner and Super Admins must use a passkey or hardware key as their
+     * second factor (CLAUDE.md §5.1). The break-glass account has its own sign-in.
+     */
+    public function requiresPasskey(): bool
+    {
+        return $this->isLeadership() && ! $this->is_break_glass;
+    }
+
+    /** @return HasMany<Passkey, $this> */
+    public function passkeys(): HasMany
+    {
+        return $this->hasMany(Passkey::class);
     }
 
     public function isFreelancer(): bool

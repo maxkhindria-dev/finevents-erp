@@ -99,7 +99,7 @@ trait Audited
     /** @return list<string> */
     private static function auditIgnoredFields(): array
     {
-        return ['created_at', 'updated_at', 'last_login_at', 'owner_slot'];
+        return ['created_at', 'updated_at', 'last_login_at', 'owner_slot', 'break_glass_slot'];
     }
 
     /** e.g. App\Models\ProjectFinancial → project_financial */

@@ -2,6 +2,7 @@
 
 namespace App\Http\Middleware;
 
+use App\Models\Person;
 use Closure;
 use Illuminate\Http\Request;
 use Symfony\Component\HttpFoundation\Response;
@@ -21,7 +22,10 @@ class EnsureRecentMfa
         if (now()->getTimestamp() - $verifiedAt > $limit * 60) {
             $request->session()->put('url.intended', $request->fullUrl());
 
-            return redirect()->route('mfa.challenge')
+            $person = $request->user();
+            $route = $person instanceof Person && $person->requiresPasskey() ? 'passkeys.challenge' : 'mfa.challenge';
+
+            return redirect()->route($route)
                 ->with('status', 'For your security, please confirm it\'s you before continuing.');
         }
 

@@ -43,6 +43,7 @@ class AppServiceProvider extends ServiceProvider
 
         // Throttle sign-in attempts per IP, and second-factor attempts per person.
         RateLimiter::for('sign-in', fn (Request $request) => Limit::perMinute(10)->by((string) $request->ip()));
+        RateLimiter::for('break-glass', fn (Request $request) => Limit::perHour(3)->by('break-glass:'.$request->ip()));
         RateLimiter::for('mfa', fn (Request $request) => Limit::perMinute(5)->by('mfa:'.($request->user()?->getAuthIdentifier() ?? $request->ip())));
 
         // Layer 1 guard rail: suspended, offboarded or expired people are refused

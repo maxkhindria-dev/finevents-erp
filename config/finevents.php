@@ -33,6 +33,26 @@ return [
     // set, every sign-in is refused (fail closed).
     'workspace_domain' => env('GOOGLE_WORKSPACE_DOMAIN'),
 
+    // Passkeys / hardware keys (required for the Owner and Super Admins).
+    // The relying party is this site's own address, taken from APP_URL.
+    'passkeys' => [
+        'rp_name' => 'FinEvents ERP',
+        'rp_id' => parse_url((string) env('APP_URL', 'http://localhost'), PHP_URL_HOST) ?: 'localhost',
+        'origin' => (function (): string {
+            $url = parse_url((string) env('APP_URL', 'http://localhost'));
+            $origin = ($url['scheme'] ?? 'http').'://'.($url['host'] ?? 'localhost');
+
+            return isset($url['port']) ? $origin.':'.$url['port'] : $origin;
+        })(),
+    ],
+
+    // Who receives security alerts (break-glass use, and more from step 6),
+    // in addition to the Owner. Comma-separated email addresses.
+    'security_alert_emails' => array_values(array_filter(array_map('trim', explode(',', (string) env('SECURITY_ALERT_EMAILS', ''))))),
+
+    // The break-glass account: a short session, every use alerted.
+    'break_glass_session_minutes' => 60,
+
     // Sign-in rules (CLAUDE.md §5.1).
     'session_max_hours' => 12,       // signed out 12 hours after signing in, whatever happens
     'mfa_fresh_minutes' => 10,       // sensitive actions need an MFA check this recent

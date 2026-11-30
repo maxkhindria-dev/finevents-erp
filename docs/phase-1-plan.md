@@ -114,8 +114,8 @@ Each pull request gets a plain-English summary and "how to test on staging" step
 | 1. Skeleton, theme, CI | ✅ Merged ([#1](https://github.com/maxkhindria-dev/finevents-erp/pull/1)) | Actions pinned to commit SHAs; Dependabot waits 14 days. |
 | 2. Core tables, scopes, policies, permission matrix | ✅ Merged ([#10](https://github.com/maxkhindria-dev/finevents-erp/pull/10)) | See notes below. |
 | 3. Audit log + permission layer 3 (MySQL logins) | ✅ Merged ([#12](https://github.com/maxkhindria-dev/finevents-erp/pull/12)) | See step 3 notes below. |
-| 4a. Google sign-in, authenticator-app MFA, session rules | In review | See step 4a notes below. |
-| 4b. Passkeys / hardware keys for Owner and Super Admins, break-glass account | To do | |
+| 4a. Google sign-in, authenticator-app MFA, session rules | ✅ Merged ([#13](https://github.com/maxkhindria-dev/finevents-erp/pull/13)) | See step 4a notes below. |
+| 4b. Passkeys / hardware keys for Owner and Super Admins, break-glass account | In review | See step 4b notes below. |
 
 ### Step 2 notes (decisions made while building)
 - **People are the login identity.** There is no separate "users" table and no passwords. Role and status can't be set by mass assignment; they change only through permission-checked actions.
@@ -159,3 +159,15 @@ Each pull request gets a plain-English summary and "how to test on staging" step
   - `mfa.fresh` re-asks for a code before sensitive actions after 10 minutes.
 - **Audit:** sign-in, refusal (with the reason), second-factor success, failure and enrolment, recovery-code use, sign-out and forced sign-out are all logged.
 - **Still to come:** passkeys or hardware keys for the Owner and Super Admins, and the break-glass account (step 4b). The 30-minute idle limit is applied to finance screens when they're built (Phase 5). Owner alerts for new-country sign-ins and repeated failures come in step 6.
+
+### Step 4b notes
+- **Passkeys for leadership:** the Owner and Super Admins must use a passkey or hardware security key, and authenticator codes are refused for them. PIN, fingerprint or face confirmation is required. The challenge, website address, signature and use counter are all checked, by the maintained `web-auth/webauthn-lib` library. Only the public half of each key is stored. Adding a second key needs a fresh key check, and the last key can't be removed.
+- **Break-glass:** a separate, sealed emergency account, not a Google account.
+  - Two factors kept offline: a 30-character passphrase and an authenticator key.
+  - Every attempt, good or bad, is emailed to the Owner and audited.
+  - 3 attempts per hour, sessions of 1 hour at most, and a red banner on every page.
+  - Nobody can read its credentials through the app.
+  - The database allows exactly one break-glass account, and it doesn't count as a second Owner.
+- **Security alert emails** go to the Owner plus `SECURITY_ALERT_EMAILS`. A failure to send is itself logged and audited.
+- **Dependencies:** the first WebAuthn version chosen under the 14-day rule had 6 published security advisories, so the rule now gives way to security fixes (see CLAUDE.md).
+- **Tested** with real cryptography: a software authenticator in the automated tests, and a virtual security key in real Chrome.
