@@ -118,7 +118,8 @@ Each pull request gets a plain-English summary and "how to test on staging" step
 | 4b. Passkeys / hardware keys for Owner and Super Admins, break-glass account | ✅ Merged ([#15](https://github.com/maxkhindria-dev/finevents-erp/pull/15)) | See step 4b notes below. |
 | 5. People admin: list, invite, details, role, access, offboarding | ✅ Merged ([#16](https://github.com/maxkhindria-dev/finevents-erp/pull/16)) | See step 5 notes below. |
 | 6. Audit log viewer, access review, Owner alerts | ✅ Merged ([#17](https://github.com/maxkhindria-dev/finevents-erp/pull/17)) | See step 6 notes below. |
-| 7. Organisation, clients and projects screens | In review ([#18](https://github.com/maxkhindria-dev/finevents-erp/pull/18)) | See step 7 notes below. |
+| 7. Organisation, clients and projects screens | ✅ Merged ([#18](https://github.com/maxkhindria-dev/finevents-erp/pull/18)) | See step 7 notes below. |
+| Staging: hosting check | In review | `finevents:db:check`, run on the first deployment. See "what's left" below. |
 
 ### Step 2 notes (decisions made while building)
 - **People are the login identity.** There is no separate "users" table and no passwords. Role and status can't be set by mass assignment; they change only through permission-checked actions.
@@ -228,7 +229,8 @@ Each pull request gets a plain-English summary and "how to test on staging" step
 ## Phase 1: what's left before sign-off
 
 All seven build steps are done. To finish Phase 1 (CLAUDE.md §7: "a tested release on staging that Max signs off"):
-1. **Hosting:** create the Laravel Cloud staging environment, managed MySQL (with `log_bin_trust_function_creators = 1`), Redis, and write-once storage for the audit archive.
+1. **Hosting:** create the Laravel Cloud staging environment in EU Central (Frankfurt), with a Laravel MySQL database, and write-once storage for the audit archive.
+   - *Open point found on 30 Nov 2026:* Laravel Cloud's documentation doesn't say whether its MySQL lets us set permissions table by table, create triggers, or reset a login's permissions (permission layer 3). Its dashboard only offers "read-only" and "read-write" logins for whole databases. So the first deployment runs `php artisan finevents:db:check`, which tries each of these for real and reports pass or fail. If anything fails, the fallback options are in `docs/deployment-checklist.md`, and Max decides before anything is migrated.
 2. **Google:** the OAuth client (Internal) and Workspace 2-Step Verification enforcement.
 3. **Email:** a transactional email provider with SPF, DKIM and DMARC.
 4. **Secrets** from Dashlane into Laravel Cloud, following `docs/deployment-checklist.md`.

@@ -33,6 +33,28 @@ Changing either key later makes existing encrypted fields, or existing audit sea
 2. **Scheduler on** (see below). It also runs the weekly access-review reminder on Mondays at 07:40 UTC.
 3. **Alert thresholds** are in `config/finevents.php` (`alert_thresholds`). The defaults: 5 wrong codes in 15 minutes per person, 10 refused sign-ins in an hour per IP, and 10 refused pages in 10 minutes per person.
 
+## Laravel Cloud specifics (checked against its documentation, 30 Nov 2026)
+
+- **Region:** EU Central (Frankfurt), `eu-central-1`, for the app and the database. They must be in the same region.
+- **Database:** Laravel MySQL. Its default login (Laravel Cloud fills in `DB_USERNAME` / `DB_PASSWORD` automatically) becomes the **migrator**. Copy its credentials into `DB_MIGRATOR_USERNAME` / `DB_MIGRATOR_PASSWORD`.
+- **App and sensitive logins:** create both under *Organization → Resources → Databases → (cluster) → Database users → New user*, as "Read-write" on the app database. Laravel Cloud shows each password once: save it in Dashlane immediately. Then set `DB_USERNAME` / `DB_PASSWORD` and `DB_SENSITIVE_USERNAME` / `DB_SENSITIVE_PASSWORD` as custom variables. Custom variables override the ones Laravel Cloud fills in, so the running app doesn't use the default (all-powerful) login. `finevents:db:privileges` then narrows both logins table by table.
+- **Encrypted connection:** set `MYSQL_ATTR_SSL_CA=/etc/ssl/certs/ca-certificates.crt`.
+- **Keys:** store `APP_KEY`, `FIELD_ENCRYPTION_KEY`, `AUDIT_CHAIN_KEY`, the database passwords and `GOOGLE_CLIENT_SECRET` as Laravel Cloud **Secrets** (encrypted), linked to the environment, with Dashlane as the master copy.
+- **Backups:** turn on backups for the database cluster (*Backups → Settings*). Staging: at least 2 days. Production: at least 7 days.
+- **Edge network:** every request passes through Cloudflare, and the app can't be reached any other way. Laravel Cloud's documentation doesn't say whether the `CF-IPCountry` header reaches the app, so check this on staging before setting `TRUST_COUNTRY_HEADER=true`. Turn on HSTS in the Edge network settings.
+- **First deployment on a new environment: run the hosting check before anything else.** Set the deploy command to:
+
+```bash
+php artisan finevents:db:check
+```
+
+It tries, for real, the five things permission layer 3 needs: (1) the app login connects, (2) the sensitive login connects, (3) the migrator can create triggers, (4) the migrator can grant table-by-table permissions, (5) the migrator can reset a login's permissions. It cleans up after itself and touches no FinEvents data. When all five pass, replace it with the normal deploy commands (below).
+
+If any check fails on Laravel MySQL, the options are:
+1. Ask Laravel Cloud support to enable the missing right (for example `log_bin_trust_function_creators`).
+2. Use an AWS RDS MySQL database in Frankfurt, which we can configure fully. Laravel's "Private Cloud" offering includes RDS (sold through their sales team). Otherwise we run RDS in our own AWS account and connect to it over an encrypted connection.
+3. Adapt layer 3 to whole-database logins (for example, sensitive tables in a separate database). This means a code change and Max's approval, because it weakens the audit-log protection if triggers aren't available.
+
 ## MySQL (managed, EU)
 
 1. **Three logins** (permission layer 3):
