@@ -7,6 +7,8 @@ use App\Http\Controllers\Auth\SignOutController;
 use App\Http\Controllers\Auth\TwoFactorController;
 use App\Http\Controllers\People\PeopleController;
 use App\Http\Controllers\People\PersonAccessController;
+use App\Http\Controllers\Security\AccessReviewController;
+use App\Http\Controllers\Security\AuditLogController;
 use Illuminate\Support\Facades\Route;
 
 /*
@@ -60,6 +62,13 @@ Route::middleware(['auth', 'mfa'])->group(function () {
     Route::post('/people', [PeopleController::class, 'store'])->middleware('can:viewAny,App\\Models\\Person')->name('people.store');
     Route::get('/people/{person}', [PeopleController::class, 'show'])->middleware('can:view,person')->name('people.show');
     Route::put('/people/{person}', [PeopleController::class, 'update'])->middleware('can:update,person')->name('people.update');
+
+    // Audit log (Owner and Super Admins; exporting is Owner only) and the quarterly access review.
+    Route::get('/audit-log', [AuditLogController::class, 'index'])->middleware('can:viewAny,App\\Models\\AuditEvent')->name('audit-log.index');
+    Route::get('/audit-log/export', [AuditLogController::class, 'export'])->middleware(['can:export,App\\Models\\AuditEvent', 'mfa.fresh'])->name('audit-log.export');
+    Route::get('/access-review', [AccessReviewController::class, 'index'])->middleware('can:viewAny,App\\Models\\AccessReview')->name('access-review.index');
+    Route::post('/access-review', [AccessReviewController::class, 'store'])->middleware(['can:create,App\\Models\\AccessReview', 'mfa.fresh'])->name('access-review.store');
+    Route::get('/access-review/{review}', [AccessReviewController::class, 'show'])->middleware('can:view,review')->name('access-review.show');
 
     // Sensitive actions: a recent second-factor check, an audit entry and an email to the Owner.
     Route::middleware('mfa.fresh')->group(function () {

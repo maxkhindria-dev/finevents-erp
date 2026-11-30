@@ -6,6 +6,7 @@ use App\Audit\AuditLogger;
 use App\Auth\TwoFactor;
 use App\Http\Controllers\Controller;
 use App\Models\Person;
+use App\Security\SecurityMonitor;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
@@ -49,6 +50,7 @@ class TwoFactorController extends Controller
 
         if ($recoveryCodes === null) {
             $this->audit->record('auth.mfa_failed', 'person', $person->id, $person->primary_entity_id, after: ['during' => 'setup']);
+            app(SecurityMonitor::class)->secondFactorFailed($person);
 
             return back()->withErrors(['code' => 'That code didn\'t match. Check the time on your phone and try the newest code.']);
         }
@@ -79,6 +81,7 @@ class TwoFactorController extends Controller
 
         if ($method === null) {
             $this->audit->record('auth.mfa_failed', 'person', $person->id, $person->primary_entity_id);
+            app(SecurityMonitor::class)->secondFactorFailed($person);
 
             return back()->withErrors(['code' => 'That code didn\'t work. Try the newest code from your app, or a recovery code.']);
         }

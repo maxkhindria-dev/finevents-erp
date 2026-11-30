@@ -6,6 +6,7 @@ use App\Audit\AuditLogger;
 use App\Auth\GoogleSignIn;
 use App\Auth\SignInRefused;
 use App\Http\Controllers\Controller;
+use App\Security\SecurityMonitor;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -32,7 +33,7 @@ class GoogleSignInController extends Controller
             ->redirect();
     }
 
-    public function callback(Request $request, GoogleSignIn $signIn, AuditLogger $audit): RedirectResponse
+    public function callback(Request $request, GoogleSignIn $signIn, AuditLogger $audit, SecurityMonitor $monitor): RedirectResponse
     {
         try {
             $google = Socialite::driver('google')->user(); // also checks the anti-forgery "state"
@@ -43,6 +44,8 @@ class GoogleSignInController extends Controller
         try {
             $person = $signIn->resolve($google);
         } catch (SignInRefused) {
+            $monitor->signInRefused($request);
+
             return redirect()->route('login')
                 ->with('error', 'This Google account can\'t sign in to FinEvents ERP. If you think it should, ask your admin.');
         }
@@ -53,6 +56,7 @@ class GoogleSignInController extends Controller
         $request->session()->forget('mfa_verified_at');
 
         $audit->record('auth.signed_in', 'person', $person->id, $person->primary_entity_id, after: ['step' => 'google, awaiting second factor']);
+        $monitor->signedIn($person, $request);
 
         return redirect()->intended(route('home'));
     }

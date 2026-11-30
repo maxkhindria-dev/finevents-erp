@@ -29,6 +29,12 @@
                             @can('viewAny', \App\Models\Person::class)
                                 <li class="nav-item"><a class="nav-link" href="{{ route('people.index') }}">People</a></li>
                             @endcan
+                            @can('viewAny', \App\Models\AuditEvent::class)
+                                <li class="nav-item"><a class="nav-link" href="{{ route('audit-log.index') }}">Audit log</a></li>
+                            @endcan
+                            @can('viewAny', \App\Models\AccessReview::class)
+                                <li class="nav-item"><a class="nav-link" href="{{ route('access-review.index') }}">Access review</a></li>
+                            @endcan
                             @foreach (config('finevents.modules') as $module)
                                 <li class="nav-item">
                                     <span class="nav-link fe-nav-later" aria-disabled="true"

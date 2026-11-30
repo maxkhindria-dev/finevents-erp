@@ -3,6 +3,7 @@
 namespace App\Audit;
 
 use App\Access\AccessContext;
+use App\Security\CountryResolver;
 use Illuminate\Contracts\Foundation\Application;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
@@ -41,7 +42,8 @@ class AuditLogger
     ): void {
         $key = $this->key();
         $actor = $this->context->viewer();
-        $request = $this->app->runningInConsole() ? null : request();
+        // Command-line jobs have no visitor; web requests (and tests of them) do.
+        $request = $this->app->runningInConsole() && ! $this->app->runningUnitTests() ? null : request();
 
         $row = [
             'occurred_at' => Carbon::now('UTC')->format('Y-m-d H:i:s.u'),
@@ -55,7 +57,7 @@ class AuditLogger
             'after' => $after === null ? null : self::canonicalJson($after),
             'ip' => $request?->ip(),
             'user_agent' => $request === null ? null : mb_substr((string) $request->userAgent(), 0, 255),
-            'country' => null, // filled in by sign-in geolocation (step 4)
+            'country' => app(CountryResolver::class)->resolve($request),
         ];
 
         DB::transaction(function () use ($row, $key): void {

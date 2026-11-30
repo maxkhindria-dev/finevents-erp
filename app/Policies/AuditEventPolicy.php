@@ -2,6 +2,7 @@
 
 namespace App\Policies;
 
+use App\Enums\Role;
 use App\Models\AuditEvent;
 use App\Models\Person;
 
@@ -19,6 +20,12 @@ class AuditEventPolicy
     public function view(Person $viewer, AuditEvent $event): bool
     {
         return $viewer->isLeadership();
+    }
+
+    /** Exporting the whole log is a mass export: the Owner only (CLAUDE.md §2). */
+    public function export(Person $viewer): bool
+    {
+        return $viewer->role === Role::Owner;
     }
 
     public function create(Person $viewer): bool
