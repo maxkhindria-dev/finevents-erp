@@ -6,6 +6,7 @@ use App\Audit\AuditLogger;
 use App\Auth\Passkeys;
 use App\Http\Controllers\Controller;
 use App\Models\Person;
+use App\Security\SecurityMonitor;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -95,6 +96,7 @@ class PasskeyController extends Controller
 
         if (! $this->passkeys->verify($person, $request->session(), (string) $request->input('credential'))) {
             $this->audit->record('auth.mfa_failed', 'person', $person->id, $person->primary_entity_id, after: ['method' => 'passkey']);
+            app(SecurityMonitor::class)->secondFactorFailed($person);
 
             return response()->json(['ok' => false, 'message' => 'That key wasn\'t accepted. Please try again.'], 422);
         }

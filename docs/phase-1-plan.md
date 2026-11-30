@@ -116,7 +116,8 @@ Each pull request gets a plain-English summary and "how to test on staging" step
 | 3. Audit log + permission layer 3 (MySQL logins) | ✅ Merged ([#12](https://github.com/maxkhindria-dev/finevents-erp/pull/12)) | See step 3 notes below. |
 | 4a. Google sign-in, authenticator-app MFA, session rules | ✅ Merged ([#13](https://github.com/maxkhindria-dev/finevents-erp/pull/13)) | See step 4a notes below. |
 | 4b. Passkeys / hardware keys for Owner and Super Admins, break-glass account | ✅ Merged ([#15](https://github.com/maxkhindria-dev/finevents-erp/pull/15)) | See step 4b notes below. |
-| 5. People admin: list, invite, details, role, access, offboarding | In review | See step 5 notes below. |
+| 5. People admin: list, invite, details, role, access, offboarding | ✅ Merged ([#16](https://github.com/maxkhindria-dev/finevents-erp/pull/16)) | See step 5 notes below. |
+| 6. Audit log viewer, access review, Owner alerts | In review | See step 6 notes below. |
 
 ### Step 2 notes (decisions made while building)
 - **People are the login identity.** There is no separate "users" table and no passwords. Role and status can't be set by mass assignment; they change only through permission-checked actions.
@@ -184,3 +185,29 @@ Each pull request gets a plain-English summary and "how to test on staging" step
 - **One-click offboarding:** the account is blocked, every session is deleted at once, and passkeys, the authenticator setup, sensitive permissions and extra entity access are removed. Past work and the audit history are kept. The page reminds the admin to suspend the Google Workspace account too. When Google, Xero and API connections exist (later phases), offboarding will revoke those as well.
 - **Reset two-step verification:** same rules as offboarding. Never yourself, never the Owner (who has break-glass), and Super Admins only by the Owner.
 - **First account:** `finevents:owner:create`, once.
+
+### Step 6 notes
+- **Audit log viewer (Owner and Super Admins):**
+  - filters by type of event, by person (as actor or as subject) and by dates;
+  - masked values stay masked;
+  - shows the latest nightly integrity result, and a failed check also emails the Owner.
+- **Audit log export:** Owner only. It needs a fresh second-factor check, is itself audited and alerted, and the CSV defuses spreadsheet formulas (CSV injection).
+- **Access review:** every non-offboarded account, with role, entities, sensitive permissions and last sign-in. Flagged for a closer look:
+  - accounts never signed in after 30 days;
+  - no sign-in for 90 days;
+  - freelancers ending within 14 days or already ended;
+  - suspended accounts;
+  - the break-glass account (check the envelope).
+- **Access review sign-off:** once per quarter, by a Super Admin or the Owner, with a fresh check and a confirmation tick. It saves a frozen snapshot that never changes. A weekly reminder goes out if the review isn't signed off two weeks into the quarter.
+- **Owner alerts:**
+  - sign-in from a country new for that account (only from a trusted hosting-edge header);
+  - 5 wrong codes or keys in 15 minutes;
+  - 10 refused sign-ins in an hour from one address;
+  - 10 refused pages in 10 minutes;
+  - audit log export;
+  - integrity check failure.
+
+  Each repeated-failure alert fires once per burst. Role changes, grants and offboarding have alerted since step 5.
+- **Every 403 for a signed-in person** is logged (`access.denied`). Hidden records answer "not found" and are not counted, since for that person they don't exist.
+- **Fixed:** the audit log now records IP and country in tests as well as real requests. Before, the test environment was treated like a command-line job.
+- **Possible later improvement:** show the before/after changes in the viewer in plain language rather than raw JSON.

@@ -27,6 +27,12 @@ Changing either key later makes existing encrypted fields, or existing audit sea
 4. **Break-glass, once per environment, by the Owner only:** run `php artisan finevents:break-glass:setup` in the Laravel Cloud console. Print the passphrase and authenticator key it shows, seal them in an envelope, and store it offline (a safe). Never save them on a computer or in Dashlane. Running it again replaces the credentials.
 5. **Owner and Super Admins:** on first sign-in, register a passkey or hardware key, plus a second one as a backup.
 
+## Monitoring and alerts
+
+1. **Country of each sign-in** (for "new country" alerts): confirm that Laravel Cloud's network edge adds a country header to every request (Cloudflare's is `CF-IPCountry`), and that the app can **only** be reached through that edge. Only then set `TRUST_COUNTRY_HEADER=true` (and `COUNTRY_HEADER` if the name differs). Until then, new-country alerts stay off, because a visitor could otherwise fake their country.
+2. **Scheduler on** (see below). It also runs the weekly access-review reminder on Mondays at 07:40 UTC.
+3. **Alert thresholds** are in `config/finevents.php` (`alert_thresholds`). The defaults: 5 wrong codes in 15 minutes per person, 10 refused sign-ins in an hour per IP, and 10 refused pages in 10 minutes per person.
+
 ## MySQL (managed, EU)
 
 1. **Three logins** (permission layer 3):

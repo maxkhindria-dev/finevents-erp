@@ -53,6 +53,20 @@ return [
     // The break-glass account: a short session, every use alerted.
     'break_glass_session_minutes' => 60,
 
+    // Country of each sign-in, for "sign-in from a new country" alerts. Only
+    // trusted when our hosting's network edge adds it (never from the browser).
+    'geo' => [
+        'trust_country_header' => (bool) env('TRUST_COUNTRY_HEADER', false),
+        'country_header' => env('COUNTRY_HEADER', 'CF-IPCountry'),
+    ],
+
+    // When repeated failures trigger an alert to the Owner.
+    'alert_thresholds' => [
+        'mfa_failures' => ['count' => 5, 'minutes' => 15],     // per person
+        'sign_in_refusals' => ['count' => 10, 'minutes' => 60], // per IP address
+        'access_denied' => ['count' => 10, 'minutes' => 10],    // per person
+    ],
+
     // Suggested access period for new freelancers (open question for Max;
     // admins can change the date on each invitation).
     'freelancer_default_days' => 90,
