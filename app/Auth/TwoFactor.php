@@ -81,6 +81,27 @@ class TwoFactor
     }
 
     /**
+     * Saves an authenticator secret without a confirming code or recovery
+     * codes. Only for the sealed break-glass account, whose secret is printed
+     * and sealed offline by the setup command.
+     */
+    public function enrolSealed(Person $person, string $secret): void
+    {
+        $this->context->runAsSystem(function () use ($person, $secret): void {
+            MfaCredential::query()->where('person_id', $person->id)->get()->each(fn (MfaCredential $old) => $old->delete());
+
+            $credential = new MfaCredential;
+            $credential->forceFill([
+                'person_id' => $person->id,
+                'secret' => $secret,
+                'last_used_timestep' => null,
+                'recovery_code_hashes' => [],
+                'confirmed_at' => now(),
+            ])->save();
+        });
+    }
+
+    /**
      * Checks an authenticator code (each code works once) or, failing that,
      * a recovery code (each works once, then is removed).
      *

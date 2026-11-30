@@ -19,6 +19,13 @@ Changing either key later makes existing encrypted fields, or existing audit sea
 3. Settings: `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` (in Dashlane), `GOOGLE_REDIRECT_URI`, and `GOOGLE_WORKSPACE_DOMAIN` (the FinEvents email domain). If the domain is missing, every sign-in is refused.
 4. **Google Workspace admin:** enforce 2-Step Verification for everyone, with security keys only for the leadership group. The ERP also asks for its own authenticator code at every sign-in.
 
+## Passkeys, alerts and the break-glass account
+
+1. **`APP_URL` must be the exact public address** (for example `https://erp.<FinEvents domain>`). Passkeys are tied to it, so changing it later means everyone re-registers their keys.
+2. **Email sending:** set up the transactional email provider (Postmark or Resend, EU) with SPF, DKIM and DMARC on a FinEvents subdomain. Security alerts depend on it. Optional: `SECURITY_ALERT_EMAILS` for extra recipients besides the Owner.
+3. **Break-glass, once per environment, by the Owner only:** run `php artisan finevents:break-glass:setup` in the Laravel Cloud console. Print the passphrase and authenticator key it shows, seal them in an envelope, and store it offline (a safe). Never save them on a computer or in Dashlane. Running it again replaces the credentials.
+4. **Owner and Super Admins:** on first sign-in, register a passkey or hardware key, plus a second one as a backup.
+
 ## MySQL (managed, EU)
 
 1. **Three logins** (permission layer 3):

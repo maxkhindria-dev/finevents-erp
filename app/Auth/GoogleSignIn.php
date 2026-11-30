@@ -59,6 +59,10 @@ class GoogleSignIn
                 throw new SignInRefused('not invited');
             }
 
+            if ($person->is_break_glass) {
+                throw new SignInRefused('break-glass account cannot use Google sign-in');
+            }
+
             if ($person->google_id !== null && $person->google_id !== $googleId) {
                 throw new SignInRefused('different Google account for this email');
             }

@@ -3,6 +3,7 @@
 use App\Access\AccessContext;
 use App\Models\Entity;
 use App\Models\Person;
+use Laravel\Socialite\Contracts\Factory;
 use Laravel\Socialite\Contracts\Provider;
 use Laravel\Socialite\Facades\Socialite;
 use Laravel\Socialite\Two\User as GoogleUser;
@@ -36,7 +37,11 @@ function googleReturns(string $email = 'alex@'.TEST_DOMAIN, string $id = 'google
 
     $provider = Mockery::mock(Provider::class);
     $provider->shouldReceive('user')->andReturn($user);
-    Socialite::shouldReceive('driver')->with('google')->andReturn($provider);
+
+    // Replace (not add to) any earlier pretend Google account in this test.
+    $factory = Mockery::mock(Factory::class);
+    $factory->shouldReceive('driver')->with('google')->andReturn($provider);
+    Socialite::swap($factory);
 }
 
 function currentCode(string $secret): string

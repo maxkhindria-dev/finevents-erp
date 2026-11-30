@@ -55,16 +55,20 @@ it('gives every model a policy rule book', function () {
 
 it('puts every route in one of the three tiers: public, second-factor pending, or fully checked', function () {
     // 1. Public: sign-in page, Google round trip, health check.
-    $public = ['/', 'up', 'auth/google', 'auth/google/callback'];
+    $public = ['/', 'up', 'auth/google', 'auth/google/callback', 'break-glass'];
     // 2. Signed in but before the second factor: only MFA screens and sign-out.
-    $preMfa = ['mfa', 'mfa/setup', 'sign-out'];
+    $preMfa = ['mfa', 'mfa/setup', 'sign-out', 'passkeys/setup', 'passkeys/register/options', 'passkeys/register',
+        'passkeys/challenge', 'passkeys/authenticate/options', 'passkeys/authenticate'];
     $checked = 0;
+    $skipped = 0;
 
     foreach (Route::getRoutes() as $route) {
         $uri = $route->uri();
         $middleware = $route->gatherMiddleware();
 
         if (in_array($uri, $public, true)) {
+            $skipped++;
+
             continue;
         }
 
@@ -81,7 +85,7 @@ it('puts every route in one of the three tiers: public, second-factor pending, o
     }
 
     // Every route was either checked above or is on the short public list.
-    expect($checked + count($public))->toBe(count(Route::getRoutes()->getRoutes()));
+    expect($checked + $skipped)->toBe(count(Route::getRoutes()->getRoutes()));
 });
 
 it('does not expose Laravel\'s file serving or upload routes', function () {

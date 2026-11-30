@@ -61,6 +61,12 @@ class PersonFactory extends Factory
         ]);
     }
 
+    /** The sealed emergency account (an Owner that isn't the Owner's own account). */
+    public function breakGlass(): static
+    {
+        return $this->state(['role' => Role::Owner, 'is_break_glass' => true, 'full_name' => 'Break-glass account']);
+    }
+
     public function suspended(): static
     {
         return $this->state(['status' => PersonStatus::Suspended]);

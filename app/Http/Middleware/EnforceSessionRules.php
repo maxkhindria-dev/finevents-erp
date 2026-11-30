@@ -28,7 +28,9 @@ class EnforceSessionRules
         }
 
         $signedInAt = (int) $request->session()->get('signed_in_at', 0);
-        $maxSeconds = (int) config('finevents.session_max_hours') * 3600;
+        $maxSeconds = $person->is_break_glass
+            ? (int) config('finevents.break_glass_session_minutes') * 60
+            : (int) config('finevents.session_max_hours') * 3600;
 
         $reason = match (true) {
             ! $person->isActive() => 'account no longer active',
