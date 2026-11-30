@@ -117,8 +117,8 @@ Each pull request gets a plain-English summary and "how to test on staging" step
 | 4a. Google sign-in, authenticator-app MFA, session rules | ✅ Merged ([#13](https://github.com/maxkhindria-dev/finevents-erp/pull/13)) | See step 4a notes below. |
 | 4b. Passkeys / hardware keys for Owner and Super Admins, break-glass account | ✅ Merged ([#15](https://github.com/maxkhindria-dev/finevents-erp/pull/15)) | See step 4b notes below. |
 | 5. People admin: list, invite, details, role, access, offboarding | ✅ Merged ([#16](https://github.com/maxkhindria-dev/finevents-erp/pull/16)) | See step 5 notes below. |
-| 6. Audit log viewer, access review, Owner alerts | In review ([#17](https://github.com/maxkhindria-dev/finevents-erp/pull/17)) | See step 6 notes below. |
-| 7. Organisation, clients and projects screens | In review | See step 7 notes below. |
+| 6. Audit log viewer, access review, Owner alerts | ✅ Merged ([#17](https://github.com/maxkhindria-dev/finevents-erp/pull/17)) | See step 6 notes below. |
+| 7. Organisation, clients and projects screens | In review ([#18](https://github.com/maxkhindria-dev/finevents-erp/pull/18)) | See step 7 notes below. |
 
 ### Step 2 notes (decisions made while building)
 - **People are the login identity.** There is no separate "users" table and no passwords. Role and status can't be set by mass assignment; they change only through permission-checked actions.
