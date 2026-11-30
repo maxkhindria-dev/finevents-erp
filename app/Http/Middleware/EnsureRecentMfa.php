@@ -20,7 +20,9 @@ class EnsureRecentMfa
         $verifiedAt = (int) $request->session()->get('mfa_verified_at', 0);
 
         if (now()->getTimestamp() - $verifiedAt > $limit * 60) {
-            $request->session()->put('url.intended', $request->fullUrl());
+            // A form submission is never replayed automatically: after the check,
+            // the person returns to the page and presses the button again.
+            $request->session()->put('url.intended', $request->isMethod('GET') ? $request->fullUrl() : url()->previous());
 
             $person = $request->user();
             $route = $person instanceof Person && $person->requiresPasskey() ? 'passkeys.challenge' : 'mfa.challenge';

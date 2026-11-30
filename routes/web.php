@@ -5,6 +5,8 @@ use App\Http\Controllers\Auth\GoogleSignInController;
 use App\Http\Controllers\Auth\PasskeyController;
 use App\Http\Controllers\Auth\SignOutController;
 use App\Http\Controllers\Auth\TwoFactorController;
+use App\Http\Controllers\People\PeopleController;
+use App\Http\Controllers\People\PersonAccessController;
 use Illuminate\Support\Facades\Route;
 
 /*
@@ -51,4 +53,21 @@ Route::middleware('auth')->group(function () {
 // 3. The app
 Route::middleware(['auth', 'mfa'])->group(function () {
     Route::view('/home', 'home')->middleware('can:use-app')->name('home');
+
+    // People admin (Admins and above; each action re-checked by the policies).
+    Route::get('/people', [PeopleController::class, 'index'])->middleware('can:viewAny,App\\Models\\Person')->name('people.index');
+    Route::get('/people/invite', [PeopleController::class, 'create'])->middleware('can:viewAny,App\\Models\\Person')->name('people.invite');
+    Route::post('/people', [PeopleController::class, 'store'])->middleware('can:viewAny,App\\Models\\Person')->name('people.store');
+    Route::get('/people/{person}', [PeopleController::class, 'show'])->middleware('can:view,person')->name('people.show');
+    Route::put('/people/{person}', [PeopleController::class, 'update'])->middleware('can:update,person')->name('people.update');
+
+    // Sensitive actions: a recent second-factor check, an audit entry and an email to the Owner.
+    Route::middleware('mfa.fresh')->group(function () {
+        Route::put('/people/{person}/role', [PersonAccessController::class, 'changeRole'])->middleware('can:view,person')->name('people.role');
+        Route::put('/people/{person}/entities', [PersonAccessController::class, 'setEntities'])->middleware('can:changeEntityScope,person')->name('people.entities');
+        Route::post('/people/{person}/grants', [PersonAccessController::class, 'grant'])->middleware('can:grantSensitive,person')->name('people.grants.store');
+        Route::delete('/people/{person}/grants/{grant}', [PersonAccessController::class, 'revoke'])->middleware('can:grantSensitive,person')->name('people.grants.destroy');
+        Route::post('/people/{person}/offboard', [PersonAccessController::class, 'offboard'])->middleware('can:offboard,person')->name('people.offboard');
+        Route::post('/people/{person}/reset-second-factor', [PersonAccessController::class, 'resetSecondFactor'])->middleware('can:resetSecondFactor,person')->name('people.reset-second-factor');
+    });
 });

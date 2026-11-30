@@ -215,7 +215,7 @@ Each phase ends with a tested release on staging that Max signs off before the n
 ## Open questions for Max
 
 - [x] Who are the first Super Admins and Admins? → Solene Super Admin; Sarah and Elodie Admins.
-- [ ] Default active period for freelancer accounts?
+- [ ] Default active period for freelancer accounts? (90 days is suggested on the invite form for now; maximum one year per invitation)
 - [ ] Should finance syncs above an amount need Owner approval, and what amount? (needed by Phase 5)
 - [ ] Do any current clients require ISO 27001 or SOC 2 from suppliers?
 - [x] Freelancer sign-in → freelancers have FinEvents Google accounts; the app stays Internal to the Workspace.
@@ -234,3 +234,4 @@ Each phase ends with a tested release on staging that Max signs off before the n
 | 2026-11-27 | Step 3 built: HMAC-sealed append-only audit log (triggers + app login has SELECT/INSERT only), daily verify and archive; layer 3 = three MySQL logins (app, sensitive, migrator) applied by `finevents:db:privileges`; deployment requirements in `docs/deployment-checklist.md` | Claude Code |
 | 2026-11-27 | Step 4 split: 4a = Google sign-in (Workspace domain + invited + same Google account), authenticator-app MFA with recovery codes, 12 h session limit, `mfa.fresh` for sensitive actions; 4b = passkeys for Owner/Super Admin and break-glass. New dependencies held to releases at least 14 days old | Claude Code |
 | 2026-11-30 | Step 4b built: passkeys/hardware keys required for Owner and Super Admins (authenticator codes refused for them); sealed break-glass account (passphrase + code, offline; every attempt emailed and audited; 1-hour sessions; never via Google). Dependency rule: security fixes override the 14-day wait | Claude Code |
+| 2026-11-30 | Step 5 built: people admin screens (list, invite as User only, details, role, entity access, sensitive grants, one-click offboarding, second-factor reset); sensitive actions need a fresh second factor, are audited and emailed to the Owner; destructive actions need a confirmation tick; first Owner created by `finevents:owner:create`. Freelancer default access 90 days pending Max's decision | Claude Code |

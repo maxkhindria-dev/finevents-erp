@@ -91,6 +91,16 @@ class PersonPolicy
         };
     }
 
+    /**
+     * Reset someone's two-step verification (lost phone or key). Same rules as
+     * offboarding: never yourself, never the Owner (who has the break-glass
+     * account), Super Admins only by the Owner.
+     */
+    public function resetSecondFactor(Person $viewer, Person $person): bool
+    {
+        return $this->offboard($viewer, $person) && ! $person->is_break_glass;
+    }
+
     /** People are never hard-deleted; they are offboarded (and later anonymised). */
     public function delete(Person $viewer, Person $person): bool
     {

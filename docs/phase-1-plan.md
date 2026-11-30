@@ -115,7 +115,8 @@ Each pull request gets a plain-English summary and "how to test on staging" step
 | 2. Core tables, scopes, policies, permission matrix | ✅ Merged ([#10](https://github.com/maxkhindria-dev/finevents-erp/pull/10)) | See notes below. |
 | 3. Audit log + permission layer 3 (MySQL logins) | ✅ Merged ([#12](https://github.com/maxkhindria-dev/finevents-erp/pull/12)) | See step 3 notes below. |
 | 4a. Google sign-in, authenticator-app MFA, session rules | ✅ Merged ([#13](https://github.com/maxkhindria-dev/finevents-erp/pull/13)) | See step 4a notes below. |
-| 4b. Passkeys / hardware keys for Owner and Super Admins, break-glass account | In review | See step 4b notes below. |
+| 4b. Passkeys / hardware keys for Owner and Super Admins, break-glass account | ✅ Merged ([#15](https://github.com/maxkhindria-dev/finevents-erp/pull/15)) | See step 4b notes below. |
+| 5. People admin: list, invite, details, role, access, offboarding | In review | See step 5 notes below. |
 
 ### Step 2 notes (decisions made while building)
 - **People are the login identity.** There is no separate "users" table and no passwords. Role and status can't be set by mass assignment; they change only through permission-checked actions.
@@ -171,3 +172,15 @@ Each pull request gets a plain-English summary and "how to test on staging" step
 - **Security alert emails** go to the Owner plus `SECURITY_ALERT_EMAILS`. A failure to send is itself logged and audited.
 - **Dependencies:** the first WebAuthn version chosen under the 14-day rule had 6 published security advisories, so the rule now gives way to security fixes (see CLAUDE.md).
 - **Tested** with real cryptography: a software authenticator in the automated tests, and a virtual security key in real Chrome.
+
+### Step 5 notes
+- **People list (Admins and above):** shows only the people the viewer may manage. A France Admin sees France, and Users can't open it. Search and filters by entity, role and status. The break-glass account is never listed.
+- **Invite:** FinEvents Workspace addresses only, one account per email, and **always as a User with no project access** (a role in the form is ignored). Freelancers need an end date at most one year ahead, with 90 days suggested.
+- **Person page:** shows only the actions the viewer may take. The server re-checks every one.
+- **Sensitive actions** (role, extra entities, sensitive permissions, offboarding, second-factor reset):
+  - each needs a second-factor check from the last 10 minutes; a form is never replayed after the check;
+  - each is audited and **emailed to the Owner**;
+  - offboarding and reset also need a confirmation tick.
+- **One-click offboarding:** the account is blocked, every session is deleted at once, and passkeys, the authenticator setup, sensitive permissions and extra entity access are removed. Past work and the audit history are kept. The page reminds the admin to suspend the Google Workspace account too. When Google, Xero and API connections exist (later phases), offboarding will revoke those as well.
+- **Reset two-step verification:** same rules as offboarding. Never yourself, never the Owner (who has break-glass), and Super Admins only by the Owner.
+- **First account:** `finevents:owner:create`, once.
