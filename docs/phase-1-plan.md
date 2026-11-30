@@ -119,7 +119,7 @@ Each pull request gets a plain-English summary and "how to test on staging" step
 | 5. People admin: list, invite, details, role, access, offboarding | ✅ Merged ([#16](https://github.com/maxkhindria-dev/finevents-erp/pull/16)) | See step 5 notes below. |
 | 6. Audit log viewer, access review, Owner alerts | ✅ Merged ([#17](https://github.com/maxkhindria-dev/finevents-erp/pull/17)) | See step 6 notes below. |
 | 7. Organisation, clients and projects screens | ✅ Merged ([#18](https://github.com/maxkhindria-dev/finevents-erp/pull/18)) | See step 7 notes below. |
-| Staging: hosting check | In review | `finevents:db:check`, run on the first deployment. See "what's left" below. |
+| Staging: hosting check | ✅ Merged ([#19](https://github.com/maxkhindria-dev/finevents-erp/pull/19)), run on staging | 4 of 5 checks passed; the database login can't grant table-level permissions. Waiting on Laravel Cloud support. |
 
 ### Step 2 notes (decisions made while building)
 - **People are the login identity.** There is no separate "users" table and no passwords. Role and status can't be set by mass assignment; they change only through permission-checked actions.
