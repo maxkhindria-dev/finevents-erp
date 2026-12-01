@@ -24,34 +24,32 @@
             </button>
             <div class="collapse navbar-collapse" id="mainNav">
                 @auth
-                    @if (session('mfa_verified_at'))
-                        <ul class="navbar-nav me-auto">
-                            <li class="nav-item"><a class="nav-link" href="{{ route('clients.index') }}">Clients</a></li>
-                            <li class="nav-item"><a class="nav-link" href="{{ route('projects.index') }}">Projects</a></li>
-                            @can('viewAny', \App\Models\Person::class)
-                                <li class="nav-item"><a class="nav-link" href="{{ route('people.index') }}">People</a></li>
-                                <li class="nav-item"><a class="nav-link" href="{{ route('organisation') }}">Organisation</a></li>
-                            @endcan
-                            @can('viewAny', \App\Models\AuditEvent::class)
-                                <li class="nav-item"><a class="nav-link" href="{{ route('audit-log.index') }}">Audit log</a></li>
-                            @endcan
-                            @can('viewAny', \App\Models\AccessReview::class)
-                                <li class="nav-item"><a class="nav-link" href="{{ route('access-review.index') }}">Access review</a></li>
-                            @endcan
-                            <li class="nav-item dropdown">
-                                <a class="nav-link dropdown-toggle fe-nav-later" href="#" role="button" data-bs-toggle="dropdown" aria-expanded="false">Coming later</a>
-                                <ul class="dropdown-menu">
-                                    @foreach (config('finevents.modules') as $module)
-                                        <li>
-                                            <span class="dropdown-item-text text-nowrap" title="{{ $module['phase'] ? 'Arrives in Phase '.$module['phase'] : 'Planned after v1' }}">
-                                                {{ $module['label'] }} <span class="text-muted small">{{ $module['phase'] ? 'Arrives in Phase '.$module['phase'] : 'after v1' }}</span>
-                                            </span>
-                                        </li>
-                                    @endforeach
-                                </ul>
-                            </li>
-                        </ul>
-                    @endif
+                    <ul class="navbar-nav me-auto">
+                        <li class="nav-item"><a class="nav-link" href="{{ route('clients.index') }}">Clients</a></li>
+                        <li class="nav-item"><a class="nav-link" href="{{ route('projects.index') }}">Projects</a></li>
+                        @can('viewAny', \App\Models\Person::class)
+                            <li class="nav-item"><a class="nav-link" href="{{ route('people.index') }}">People</a></li>
+                            <li class="nav-item"><a class="nav-link" href="{{ route('organisation') }}">Organisation</a></li>
+                        @endcan
+                        @can('viewAny', \App\Models\AuditEvent::class)
+                            <li class="nav-item"><a class="nav-link" href="{{ route('audit-log.index') }}">Audit log</a></li>
+                        @endcan
+                        @can('viewAny', \App\Models\AccessReview::class)
+                            <li class="nav-item"><a class="nav-link" href="{{ route('access-review.index') }}">Access review</a></li>
+                        @endcan
+                        <li class="nav-item dropdown">
+                            <a class="nav-link dropdown-toggle fe-nav-later" href="#" role="button" data-bs-toggle="dropdown" aria-expanded="false">Coming later</a>
+                            <ul class="dropdown-menu">
+                                @foreach (config('finevents.modules') as $module)
+                                    <li>
+                                        <span class="dropdown-item-text text-nowrap" title="{{ $module['phase'] ? 'Arrives in Phase '.$module['phase'] : 'Planned after v1' }}">
+                                            {{ $module['label'] }} <span class="text-muted small">{{ $module['phase'] ? 'Arrives in Phase '.$module['phase'] : 'after v1' }}</span>
+                                        </span>
+                                    </li>
+                                @endforeach
+                            </ul>
+                        </li>
+                    </ul>
                     <div class="d-flex align-items-center ms-auto gap-3">
                         <span class="navbar-text text-white small text-nowrap">{{ auth()->user()->full_name }}</span>
                         <form method="POST" action="{{ route('sign-out') }}" class="m-0">

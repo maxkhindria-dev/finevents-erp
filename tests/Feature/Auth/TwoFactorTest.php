@@ -9,7 +9,6 @@ use App\Models\MfaCredential;
 use App\Models\Person;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
-use Illuminate\Support\Facades\Route;
 
 require_once __DIR__.'/AuthHelpers.php';
 
@@ -18,12 +17,13 @@ beforeEach(function () {
     $this->withoutVite();
 });
 
-it('blocks the app until the second factor is set up', function () {
+it('opens the app after Google alone, and asks for an authenticator app at the first sensitive action', function () {
     invitedPerson();
     googleReturns();
     $this->get('/auth/google/callback');
 
-    $this->get('/home')->assertRedirect(route('mfa.setup'));
+    $this->get('/home')->assertOk();
+    $this->get(sensitiveRoute())->assertRedirect(route('mfa.setup'));
     $this->get('/mfa/setup')->assertOk()->assertSee('<svg', false)->assertSee('6-digit code');
 });
 
@@ -48,7 +48,7 @@ it('sets up an authenticator app, shows recovery codes once, then opens the app'
         ->and($stored->recovery_code_hashes)->not->toContain('-');
 });
 
-it('asks for a code on every new sign-in once set up', function () {
+it('after a new sign-in, asks for the code only before sensitive actions', function () {
     $person = invitedPerson();
     $secret = signInFully($person, $this);
     $this->post('/sign-out');
@@ -56,9 +56,10 @@ it('asks for a code on every new sign-in once set up', function () {
     googleReturns($person->email, 'google-'.$person->id);
     $this->get('/auth/google/callback');
 
-    $this->get('/home')->assertRedirect(route('mfa.challenge'));
-    $this->post('/mfa', ['code' => nextCode($secret)])->assertSessionHasNoErrors()->assertRedirect(route('home'));
     $this->get('/home')->assertOk();
+    $this->get(sensitiveRoute())->assertRedirect(route('mfa.challenge'));
+    $this->post('/mfa', ['code' => nextCode($secret)])->assertSessionHasNoErrors()->assertRedirect('/_test/sensitive');
+    $this->get('/_test/sensitive')->assertOk();
 });
 
 it('refuses a wrong code and logs the failure', function () {
@@ -67,7 +68,7 @@ it('refuses a wrong code and logs the failure', function () {
     session()->forget('mfa_verified_at');
 
     $this->post('/mfa', ['code' => '123456'])->assertSessionHasErrors('code');
-    $this->get('/home')->assertRedirect(route('mfa.challenge'));
+    $this->get(sensitiveRoute())->assertRedirect(route('mfa.challenge'));
     expect(DB::table('audit_events')->where('action', 'auth.mfa_failed')->exists())->toBeTrue();
 });
 
@@ -111,7 +112,7 @@ it('throttles code guessing to 5 attempts a minute', function () {
 });
 
 it('asks for a fresh code before sensitive actions after 10 minutes', function () {
-    Route::middleware(['web', 'auth', 'mfa', 'mfa.fresh'])->get('/_test/sensitive', fn () => 'sensitive ok');
+    sensitiveRoute();
 
     $person = invitedPerson();
     $secret = signInFully($person, $this);

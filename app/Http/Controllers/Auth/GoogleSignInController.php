@@ -53,9 +53,9 @@ class GoogleSignInController extends Controller
         Auth::guard('web')->login($person);
         $request->session()->regenerate();   // new session ID at sign-in
         $request->session()->put('signed_in_at', now()->getTimestamp());
-        $request->session()->forget('mfa_verified_at');
+        $request->session()->forget('mfa_verified_at'); // sensitive actions still ask for the ERP's own check
 
-        $audit->record('auth.signed_in', 'person', $person->id, $person->primary_entity_id, after: ['step' => 'google, awaiting second factor']);
+        $audit->record('auth.signed_in', 'person', $person->id, $person->primary_entity_id, after: ['method' => 'google']);
         $monitor->signedIn($person, $request);
 
         return redirect()->intended(route('home'));
