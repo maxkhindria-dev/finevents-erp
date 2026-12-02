@@ -53,10 +53,10 @@ it('gives every model a policy rule book', function () {
     }
 });
 
-it('puts every route in one of the three tiers: public, second-factor pending, or fully checked', function () {
+it('puts every route in one of the three tiers: public, second-factor screens, or permission-checked', function () {
     // 1. Public: sign-in page, Google round trip, health check.
     $public = ['/', 'up', 'auth/google', 'auth/google/callback', 'break-glass'];
-    // 2. Signed in but before the second factor: only MFA screens and sign-out.
+    // 2. Signed in, no permission check: only the second-factor screens and sign-out.
     $preMfa = ['mfa', 'mfa/setup', 'sign-out', 'passkeys/setup', 'passkeys/register/options', 'passkeys/register',
         'passkeys/challenge', 'passkeys/authenticate/options', 'passkeys/authenticate'];
     $checked = 0;
@@ -79,9 +79,15 @@ it('puts every route in one of the three tiers: public, second-factor pending, o
             continue;
         }
 
-        expect(in_array('mfa', $middleware, true))->toBeTrue("Route {$uri} must require the second factor")
-            ->and(collect($middleware)->contains(fn ($m) => str_starts_with((string) $m, 'can:')))
-            ->toBeTrue("Route {$uri} must have a can: permission check");
+        $can = collect($middleware)->search(fn ($m) => str_starts_with((string) $m, 'can:'));
+        expect($can)->not->toBeFalse("Route {$uri} must have a can: permission check");
+
+        // A fresh second-factor check comes after the permission check, so
+        // people who may not act are refused without being asked for anything.
+        $fresh = collect($middleware)->search(fn ($m) => str_starts_with((string) $m, 'mfa.fresh'));
+        if ($fresh !== false) {
+            expect($fresh)->toBeGreaterThan($can, "Route {$uri} must list mfa.fresh after its can: check");
+        }
     }
 
     // Every route was either checked above or is on the short public list.

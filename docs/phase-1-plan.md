@@ -98,7 +98,7 @@ Each pull request gets a plain-English summary and "how to test on staging" step
 2. **Laravel Cloud** account (EU region), with staging and production environments.
 3. **Managed MySQL 8** in the EU (via Laravel Cloud, or AWS RDS Frankfurt), with backups and point-in-time recovery turned on.
 4. **Google Cloud project** under the FinEvents Workspace, with an OAuth client (Internal).
-5. **Google Workspace admin:** enforce 2-Step Verification, with security keys for the leadership group.
+5. **Google Workspace admin:** enforce 2-Step Verification, with security keys for the leadership group. Since 1 Dec 2026 this is the everyday second factor, because ERP sign-in is Google only. The ERP's own check is kept for sensitive actions.
 6. A Dashlane shared collection for ERP secrets.
 
 **First accounts seeded:** Max (Owner), Solene (Super Admin), Sarah and Elodie (Admins).

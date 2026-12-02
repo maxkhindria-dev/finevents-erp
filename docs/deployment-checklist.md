@@ -17,7 +17,15 @@ Changing either key later makes existing encrypted fields, or existing audit sea
 1. In the FinEvents Google Cloud project, create an **OAuth client** (type *Web application*) under an **Internal** consent screen, so only FinEvents Workspace accounts can use it. Scopes: `openid`, `email`, `profile` only.
 2. **Authorised redirect URI:** `https://<environment address>/auth/google/callback`. Each environment (staging, production) gets its own URI, or its own client.
 3. Settings: `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` (in Dashlane), `GOOGLE_REDIRECT_URI`, and `GOOGLE_WORKSPACE_DOMAIN` (the FinEvents email domain). If the domain is missing, every sign-in is refused.
-4. **Google Workspace admin:** enforce 2-Step Verification for everyone, with security keys only for the leadership group. The ERP also asks for its own authenticator code at every sign-in.
+4. **Google Workspace admin (required, decided 1 Dec 2026):** everyday ERP sign-in is Google only, so Google's 2-Step Verification is the second factor. In Admin → Security → Authentication → 2-Step Verification:
+   - **Enforcement on** for everyone, including freelancers.
+   - **Trusted devices off.**
+   - **Methods:** no text-message or phone-call codes.
+   - Later, **security keys only** for a leadership group (Owner and Super Admins).
+   - Also set **Google session length** to 12 hours or less (Admin → Security → Access and data control → Google session control), so everyone repeats 2-Step Verification at least daily.
+
+   Keep a screenshot of these settings as evidence for client security reviews. The ERP can't check them itself: Google's sign-in doesn't say when or how someone last proved who they are.
+   The ERP's own check is asked only before sensitive actions (role changes, permission grants, exports, offboarding, access-review sign-off), at most once every 10 minutes. Admins use an authenticator app; the Owner and Super Admins use a passkey or security key.
 
 ## Passkeys, alerts and the break-glass account
 
@@ -25,7 +33,7 @@ Changing either key later makes existing encrypted fields, or existing audit sea
 2. **Email sending:** set up the transactional email provider (Postmark or Resend, EU) with SPF, DKIM and DMARC on a FinEvents subdomain. Security alerts depend on it. Optional: `SECURITY_ALERT_EMAILS` for extra recipients besides the Owner.
 3. **The Owner's own account, once per environment:** run `php artisan finevents:owner:create <your FinEvents email> "<your name>"`. Nobody can sign in until it exists. Then sign in and invite Solene, Sarah and Elodie from **People**.
 4. **Break-glass, once per environment, by the Owner only:** run `php artisan finevents:break-glass:setup` in the Laravel Cloud console. Print the passphrase and authenticator key it shows, seal them in an envelope, and store it offline (a safe). Never save them on a computer or in Dashlane. Running it again replaces the credentials.
-5. **Owner and Super Admins:** on first sign-in, register a passkey or hardware key, plus a second one as a backup.
+5. **Owner and Super Admins:** at your first sensitive action, register a passkey or hardware key, then add a second one as a backup.
 
 ## Monitoring and alerts
 

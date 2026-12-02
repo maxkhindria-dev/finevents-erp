@@ -10,11 +10,11 @@ it('shows visitors the sign-in page', function () {
     $this->get('/')->assertOk()->assertSee('Sign in to FinEvents ERP');
 });
 
-it('shows the FinEvents navigation shell once signed in with the second factor', function () {
+it('shows the FinEvents navigation shell once signed in with Google', function () {
     $person = Person::factory()->in(app(AccessContext::class)->runAsSystem(fn () => Entity::factory()->code('FR')->create()))->create();
 
     $this->actingAs($person)
-        ->withSession(['signed_in_at' => now()->timestamp, 'mfa_verified_at' => now()->timestamp])
+        ->withSession(['signed_in_at' => now()->timestamp])
         ->get('/home')
         ->assertOk()
         ->assertSee('CRM')

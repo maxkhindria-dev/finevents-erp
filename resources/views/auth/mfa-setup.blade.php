@@ -6,7 +6,7 @@
     <div class="row justify-content-center">
         <div class="col-md-8 col-lg-6">
             <h1 class="h4 mb-3">Set up two-step verification</h1>
-            <p>FinEvents ERP asks for a code from an authenticator app every time you sign in.</p>
+            <p>Before sensitive actions, such as changing someone's access or exporting data, FinEvents ERP asks for a code from an authenticator app. You only need to set this up once.</p>
             <ol>
                 <li>Open an authenticator app on your phone (Google Authenticator, Microsoft Authenticator, 1Password or similar).</li>
                 <li>Scan this QR code.</li>
