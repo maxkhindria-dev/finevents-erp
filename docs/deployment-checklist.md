@@ -24,6 +24,10 @@ Changing either key later makes existing encrypted fields, or existing audit sea
    - Later, **security keys only** for a leadership group (Owner and Super Admins).
    - Also set **Google session length** to 12 hours or less (Admin → Security → Access and data control → Google session control), so everyone repeats 2-Step Verification at least daily.
 
+   **Status (2 Dec 2026):** 2-Step Verification is enforced from **10 January 2027**, with 1 week for new starters. The session length is set to 12 hours. Until 10 January, don't put real client data into the ERP unless everyone using it is already enrolled (check Admin → Reporting → User reports → Security).
+
+   **Known limit:** the 12-hour Google session applies only to Business Plus licences, which the full-time team has. Freelancers' licences have a fixed 14-day Google session. The ERP still ends every session after 12 hours. Freelancers see only their assigned projects, with nothing sensitive, and their access expires automatically. Accepted by Max on 2 Dec 2026; revisit if a client requires shorter sessions for all users.
+
    Keep a screenshot of these settings as evidence for client security reviews. The ERP can't check them itself: Google's sign-in doesn't say when or how someone last proved who they are.
    The ERP's own check is asked only before sensitive actions (role changes, permission grants, exports, offboarding, access-review sign-off), at most once every 10 minutes. Admins use an authenticator app; the Owner and Super Admins use a passkey or security key.
 
