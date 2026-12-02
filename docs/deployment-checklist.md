@@ -17,7 +17,7 @@ Changing either key later makes existing encrypted fields, or existing audit sea
 1. In the FinEvents Google Cloud project, create an **OAuth client** (type *Web application*) under an **Internal** consent screen, so only FinEvents Workspace accounts can use it. Scopes: `openid`, `email`, `profile` only.
 2. **Authorised redirect URI:** `https://<environment address>/auth/google/callback`. Each environment (staging, production) gets its own URI, or its own client.
 3. Settings: `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` (in Dashlane), `GOOGLE_REDIRECT_URI`, and `GOOGLE_WORKSPACE_DOMAIN` (the FinEvents email domain). If the domain is missing, every sign-in is refused.
-4. **Google Workspace admin (required, decided 1 Dec 2026):** everyday ERP sign-in is Google only, so Google's 2-Step Verification is the second factor. In Admin → Security → Authentication → 2-Step Verification:
+4. **Google Workspace admin (required before any real data; postponed for test-only staging on 2 Dec 2026):** everyday ERP sign-in is Google only, so Google's 2-Step Verification is the second factor. In Admin → Security → Authentication → 2-Step Verification:
    - **Enforcement on** for everyone, including freelancers.
    - **Trusted devices off.**
    - **Methods:** no text-message or phone-call codes.
@@ -93,6 +93,7 @@ The second command must run after **every** migration, because new tables need t
 
 ## Before go-live (from CLAUDE.md)
 
+- [ ] Google Workspace 2-Step Verification enforced, plus session length set (see Google sign-in, point 4), with a screenshot kept as evidence
 - [ ] Penetration test
 - [ ] Restore test from backup
 - [ ] Security pack for clients
