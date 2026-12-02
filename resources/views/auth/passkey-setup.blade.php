@@ -11,7 +11,7 @@
         <div class="col-md-8 col-lg-6">
             @if ($keys === [])
                 <h1 class="h4 mb-3">Set up your passkey or security key</h1>
-                <p>As Owner or Super Admin, you sign in with a <strong>passkey</strong> (your phone, or your laptop's fingerprint or face sign-in) or a <strong>hardware security key</strong> such as a YubiKey. This is the strongest protection available, and it's what bank security reviews expect for administrator accounts.</p>
+                <p>As Owner or Super Admin, you confirm sensitive actions (such as changing someone's access or exporting data) with a <strong>passkey</strong> (your phone, or your laptop's fingerprint or face sign-in) or a <strong>hardware security key</strong> such as a YubiKey. This is the strongest protection available, and it's what bank security reviews expect for administrator accounts.</p>
             @else
                 <h1 class="h4 mb-3">Your security keys</h1>
                 <ul class="list-group mb-3">

@@ -165,7 +165,7 @@ it('asks for a fresh second-factor check before a role change, and changes nothi
     $user = $this->world->people['user_fr'];
 
     $this->from("/people/{$user->id}")->put("/people/{$user->id}/role", ['role' => 'admin'])
-        ->assertRedirect(route('passkeys.challenge'));
+        ->assertRedirect(route('passkeys.setup')); // no key yet: set one up first
 
     expect(personRow($user->id)->role)->toBe('user')
         ->and(session('url.intended'))->toBe(url("/people/{$user->id}")); // back to the page, never replayed

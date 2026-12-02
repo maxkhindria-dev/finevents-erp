@@ -3,6 +3,7 @@
 use App\Access\AccessContext;
 use App\Models\Entity;
 use App\Models\Person;
+use Illuminate\Support\Facades\Route;
 use Laravel\Socialite\Contracts\Factory;
 use Laravel\Socialite\Contracts\Provider;
 use Laravel\Socialite\Facades\Socialite;
@@ -61,7 +62,18 @@ function nextCode(string $secret): string
     return $google2fa->oathTotp($secret, $google2fa->getTimestamp() + 1);
 }
 
-/** Signs a person all the way in (Google + authenticator app) and returns their secret. */
+/**
+ * A stand-in for a sensitive action (role change, export...): signed in, plus
+ * a second-factor check from the last 10 minutes. Returns its address.
+ */
+function sensitiveRoute(): string
+{
+    Route::middleware(['web', 'auth', 'mfa.fresh'])->get('/_test/sensitive', fn () => 'sensitive ok');
+
+    return '/_test/sensitive';
+}
+
+/** Signs a person in with Google, sets up their authenticator app, and returns its secret. */
 function signInFully(Person $person, TestCase $test): string
 {
     googleReturns($person->email, $person->google_id ?? 'google-'.$person->id);

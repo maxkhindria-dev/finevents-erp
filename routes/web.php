@@ -17,9 +17,14 @@ use Illuminate\Support\Facades\Route;
 /*
 | Three tiers of routes (a test enforces this):
 |  1. Public: the sign-in page, the Google round trip, and the break-glass page.
-|  2. Signed in, second factor pending: authenticator/passkey setup and
-|     challenge, and sign-out.
-|  3. Everything else: signed in + second factor + a "can:" permission check.
+|  2. Signed in: the second-factor screens (authenticator/passkey setup and
+|     check, used before sensitive actions) and sign-out.
+|  3. Everything else: signed in + a "can:" permission check. Sensitive actions
+|     also need a recent second-factor check ("mfa.fresh"), always listed AFTER
+|     the permission check, so people who may not act are never asked for one.
+|
+| Everyday sign-in is Google only: Google Workspace enforces 2-Step
+| Verification (decided 1 Dec 2026, CLAUDE.md §5.1).
 */
 
 // 1. Public
@@ -38,7 +43,7 @@ Route::middleware('guest')->group(function () {
     Route::post('/break-glass', [BreakGlassController::class, 'attempt'])->middleware('throttle:break-glass');
 });
 
-// 2. Signed in, second factor pending
+// 2. Signed in: second-factor screens (before sensitive actions) and sign-out
 Route::middleware('auth')->group(function () {
     Route::get('/mfa/setup', [TwoFactorController::class, 'showSetup'])->name('mfa.setup');
     Route::post('/mfa/setup', [TwoFactorController::class, 'confirmSetup'])->middleware('throttle:mfa');
@@ -56,7 +61,7 @@ Route::middleware('auth')->group(function () {
 });
 
 // 3. The app
-Route::middleware(['auth', 'mfa'])->group(function () {
+Route::middleware('auth')->group(function () {
     Route::view('/home', 'home')->middleware('can:use-app')->name('home');
 
     // People admin (Admins and above; each action re-checked by the policies).
@@ -96,13 +101,12 @@ Route::middleware(['auth', 'mfa'])->group(function () {
     Route::post('/access-review', [AccessReviewController::class, 'store'])->middleware(['can:create,App\\Models\\AccessReview', 'mfa.fresh'])->name('access-review.store');
     Route::get('/access-review/{review}', [AccessReviewController::class, 'show'])->middleware('can:view,review')->name('access-review.show');
 
-    // Sensitive actions: a recent second-factor check, an audit entry and an email to the Owner.
-    Route::middleware('mfa.fresh')->group(function () {
-        Route::put('/people/{person}/role', [PersonAccessController::class, 'changeRole'])->middleware('can:view,person')->name('people.role');
-        Route::put('/people/{person}/entities', [PersonAccessController::class, 'setEntities'])->middleware('can:changeEntityScope,person')->name('people.entities');
-        Route::post('/people/{person}/grants', [PersonAccessController::class, 'grant'])->middleware('can:grantSensitive,person')->name('people.grants.store');
-        Route::delete('/people/{person}/grants/{grant}', [PersonAccessController::class, 'revoke'])->middleware('can:grantSensitive,person')->name('people.grants.destroy');
-        Route::post('/people/{person}/offboard', [PersonAccessController::class, 'offboard'])->middleware('can:offboard,person')->name('people.offboard');
-        Route::post('/people/{person}/reset-second-factor', [PersonAccessController::class, 'resetSecondFactor'])->middleware('can:resetSecondFactor,person')->name('people.reset-second-factor');
-    });
+    // Sensitive actions: permission check first, then a recent second-factor
+    // check; each is audited and emailed to the Owner.
+    Route::put('/people/{person}/role', [PersonAccessController::class, 'changeRole'])->middleware(['can:update,person', 'mfa.fresh'])->name('people.role');
+    Route::put('/people/{person}/entities', [PersonAccessController::class, 'setEntities'])->middleware(['can:changeEntityScope,person', 'mfa.fresh'])->name('people.entities');
+    Route::post('/people/{person}/grants', [PersonAccessController::class, 'grant'])->middleware(['can:grantSensitive,person', 'mfa.fresh'])->name('people.grants.store');
+    Route::delete('/people/{person}/grants/{grant}', [PersonAccessController::class, 'revoke'])->middleware(['can:grantSensitive,person', 'mfa.fresh'])->name('people.grants.destroy');
+    Route::post('/people/{person}/offboard', [PersonAccessController::class, 'offboard'])->middleware(['can:offboard,person', 'mfa.fresh'])->name('people.offboard');
+    Route::post('/people/{person}/reset-second-factor', [PersonAccessController::class, 'resetSecondFactor'])->middleware(['can:resetSecondFactor,person', 'mfa.fresh'])->name('people.reset-second-factor');
 });

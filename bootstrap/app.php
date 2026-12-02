@@ -1,7 +1,6 @@
 <?php
 
 use App\Http\Middleware\EnforceSessionRules;
-use App\Http\Middleware\EnsureMfaVerified;
 use App\Http\Middleware\EnsureRecentMfa;
 use App\Http\Middleware\SecurityHeaders;
 use App\Security\SecurityMonitor;
@@ -26,7 +25,6 @@ return Application::configure(basePath: dirname(__DIR__))
         $middleware->appendToGroup('web', EnforceSessionRules::class);
 
         $middleware->alias([
-            'mfa' => EnsureMfaVerified::class,
             'mfa.fresh' => EnsureRecentMfa::class,
         ]);
 

@@ -46,7 +46,7 @@ it('lists every account with its access, and flags the ones to look at', functio
 
 it('signs off once per quarter, freezing a snapshot, after a fresh check, and alerts the Owner', function () {
     loginAs($this->world, 'super_admin', $this, mfaMinutesAgo: 11);
-    $this->post('/access-review', ['confirm' => '1'])->assertRedirect(route('passkeys.challenge'));
+    $this->post('/access-review', ['confirm' => '1'])->assertRedirect(route('passkeys.setup')); // no key yet: set one up first
     expect(DB::table('access_reviews')->count())->toBe(0);
 
     loginAs($this->world, 'super_admin', $this);

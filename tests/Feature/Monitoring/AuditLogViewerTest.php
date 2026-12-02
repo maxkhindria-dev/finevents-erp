@@ -70,7 +70,7 @@ it('lets only the Owner export the log, after a fresh check, and records and ale
     $this->get('/audit-log/export')->assertForbidden();
 
     loginAs($this->world, 'owner', $this, mfaMinutesAgo: 11);
-    $this->get('/audit-log/export')->assertRedirect(route('passkeys.challenge'));
+    $this->get('/audit-log/export')->assertRedirect(route('passkeys.setup')); // no key yet: set one up first
 
     loginAs($this->world, 'owner', $this);
     $csv = $this->get('/audit-log/export?category=project')->assertOk()->streamedContent();

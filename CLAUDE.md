@@ -134,7 +134,7 @@ File contents live in Google Drive; the ERP stores IDs and metadata only.
 
 ### 5.1 Identity and sign-in
 - Google Workspace SSO only; no separate passwords.
-- MFA enforced for every account; hardware keys or passkeys for Owner and Super Admin.
+- MFA enforced for every account. Everyday sign-in is Google only: Google Workspace enforces 2-Step Verification (decided 1 Dec 2026). The ERP's own check (passkeys or hardware keys for Owner and Super Admin, an authenticator app for Admins) is asked only before sensitive actions.
 - Sessions expire after 12 h, and after 30 min idle on finance screens; re-auth before exports, role changes and finance syncs.
 - Only FinEvents Google Workspace accounts can sign in. Freelancers also have FinEvents accounts; the ERP marks them as freelancers with an access expiry date. (Decided 27 Nov 2026.)
 - Owner break-glass account: separate credentials stored offline; every use alerts by email.
@@ -191,7 +191,7 @@ File contents live in Google Drive; the ERP stores IDs and metadata only.
 | Hosting | Laravel Cloud, EU region (decided 27 Nov 2026) |
 | Secrets | Dashlane (company source of truth) → Laravel Cloud encrypted environment variables and GitHub Actions secrets |
 | Background jobs | Laravel scheduler + queues (Redis) |
-| Sign-in | Google (Socialite) + app MFA (Fortify TOTP) + passkeys for Owner/Super Admin |
+| Sign-in | Google (Socialite), with 2-Step Verification enforced by Google Workspace; before sensitive actions, the ERP's own check (authenticator app for Admins, passkeys for Owner/Super Admin) |
 | Tests | Pest + Playwright |
 | Code and CI | Private GitHub repo, GitHub Actions (PHPStan, Semgrep, composer audit, gitleaks) |
 | Monitoring | Sentry EU (scrubbed) + uptime checks |
@@ -238,3 +238,4 @@ Each phase ends with a tested release on staging that Max signs off before the n
 | 2026-11-30 | Step 6 built: audit log viewer (Owner + Super Admins; export Owner only, fresh check, audited, alerted, CSV-injection safe), nightly integrity result shown and alerted on failure; quarterly access review with flags and frozen sign-off snapshot, weekly reminder when overdue; Owner alerts for new-country sign-in (trusted edge header only) and repeated failures (wrong codes, refused sign-ins, 403s) | Claude Code |
 | 2026-11-30 | Step 7 built (last Phase 1 build step): organisation (entities, teams), clients and projects screens; automatic project codes per entity and year; audited team/client membership; budgets shown and edited only with the deal-values permission; no deletion (projects close via status). Menu groups future modules under "Coming later" | Claude Code |
 | 2026-11-30 | Staging prep: Laravel Cloud's MySQL documentation only offers read-only/read-write logins per database, so `finevents:db:check` (run as the first deploy command) proves the hosted database supports permission layer 3 (triggers, table-level grants, permission reset) before anything is migrated. Region: EU Central (Frankfurt) | Claude Code |
+| 2026-12-01 | Sign-in simplified: everyday sign-in is Google only, relying on Google Workspace's enforced 2-Step Verification (Google can't tell the app when someone last used it). Before sensitive actions (role changes, permission grants, exports, offboarding, access-review sign-off, later finance syncs), the ERP still asks for its own check from the last 10 minutes: passkey or hardware key for Owner and Super Admins, authenticator app for Admins. Users and freelancers never see it. The break-glass account is unchanged | Max |

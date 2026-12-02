@@ -13,7 +13,6 @@ use App\Models\Passkey;
 use App\Models\Person;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
-use Illuminate\Support\Facades\Route;
 use Illuminate\Testing\TestResponse;
 use Tests\Support\SoftwareAuthenticator;
 use Tests\TestCase;
@@ -56,10 +55,11 @@ function leader(string $role = 'owner', array $attributes = []): Person
     return Person::factory()->role(Role::from($role))->in(franceEntity())->create(['email' => $role.'@'.TEST_DOMAIN] + $attributes);
 }
 
-it('sends the Owner and Super Admins to passkey setup, not the authenticator app', function (string $role) {
+it('sends the Owner and Super Admins to passkey setup (not the authenticator app) at their first sensitive action', function (string $role) {
     signInWithGoogle(leader($role), $this);
 
-    $this->get('/home')->assertRedirect(route('passkeys.setup'));
+    $this->get('/home')->assertOk();
+    $this->get(sensitiveRoute())->assertRedirect(route('passkeys.setup'));
     $this->get('/mfa/setup')->assertRedirect(route('passkeys.setup'));
     $this->get('/passkeys/setup')->assertOk()->assertSee('Set up my key');
 })->with(['owner', 'super_admin']);
@@ -77,7 +77,7 @@ it('registers a first key, which opens the app', function () {
         ->and(DB::table('audit_events')->where('action', 'auth.passkey_registered')->exists())->toBeTrue();
 });
 
-it('asks for the key on every new sign-in, and accepts it', function () {
+it('after a new sign-in, asks for the key only before sensitive actions, and accepts it', function () {
     $owner = leader();
     $key = new SoftwareAuthenticator;
     signInWithGoogle($owner, $this);
@@ -85,10 +85,11 @@ it('asks for the key on every new sign-in, and accepts it', function () {
     $this->post('/sign-out');
 
     signInWithGoogle($owner, $this);
-    $this->get('/home')->assertRedirect(route('passkeys.challenge'));
-
-    useKey($this, $key)->assertOk()->assertJson(['ok' => true]);
     $this->get('/home')->assertOk();
+    $this->get(sensitiveRoute())->assertRedirect(route('passkeys.challenge'));
+
+    useKey($this, $key)->assertOk()->assertJson(['ok' => true, 'redirect' => url('/_test/sensitive')]);
+    $this->get('/_test/sensitive')->assertOk();
 });
 
 it('refuses forged or misused key responses', function (array $tweaks) {
@@ -101,7 +102,7 @@ it('refuses forged or misused key responses', function (array $tweaks) {
     session()->forget('mfa_verified_at');
 
     useKey($this, $key, $tweaks)->assertStatus(422);
-    $this->get('/home')->assertRedirect(route('passkeys.challenge'));
+    $this->get(sensitiveRoute())->assertRedirect(route('passkeys.challenge'));
 })->with([
     'signed for a look-alike website' => [['origin' => 'https://finevents-login.example']],
     'no PIN, fingerprint or face check' => [['uv' => false]],
@@ -157,7 +158,7 @@ it('refuses authenticator-app codes from the Owner and Super Admins, even correc
     signInWithGoogle($superAdmin, $this);
 
     $this->post('/mfa', ['code' => currentCode($secret)])->assertRedirect(route('passkeys.setup'));
-    $this->get('/home')->assertRedirect(route('passkeys.setup'));
+    $this->get(sensitiveRoute())->assertRedirect(route('passkeys.setup'));
 });
 
 it('keeps passkey screens for the Owner and Super Admins only', function () {
@@ -183,7 +184,7 @@ it('needs a fresh key check before adding another key', function () {
 });
 
 it('asks leadership for their key before sensitive actions after 10 minutes', function () {
-    Route::middleware(['web', 'auth', 'mfa', 'mfa.fresh'])->get('/_test/sensitive', fn () => 'sensitive ok');
+    sensitiveRoute();
     $owner = leader();
     $key = new SoftwareAuthenticator;
     signInWithGoogle($owner, $this);

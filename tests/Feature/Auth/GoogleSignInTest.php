@@ -44,12 +44,12 @@ it('sends people to Google asking only for name and email, limited to the FinEve
         ->and($scopes)->toBe(['email', 'openid', 'profile']); // nothing more: no Gmail, Drive or Calendar
 });
 
-it('signs in an invited, active FinEvents person and asks for the second factor', function () {
+it('signs in an invited, active FinEvents person with Google alone', function () {
     $person = invitedPerson();
     googleReturns();
 
     $this->get('/auth/google/callback')->assertRedirect(route('home'));
-    $this->get('/home')->assertRedirect(route('mfa.setup'));
+    $this->get('/home')->assertOk(); // Google Workspace enforces 2-Step Verification
 
     $this->assertAuthenticatedAs($person);
     expect(app(AccessContext::class)->runAsSystem(fn () => $person->fresh()?->google_id))->toBe('google-123')

@@ -11,7 +11,7 @@
                     <p class="text-muted mb-4">Use your FinEvents Google Workspace account.</p>
                     <a href="{{ route('auth.google') }}" class="btn btn-secondary btn-lg w-100">Continue with Google</a>
                     <p class="small text-muted mt-4 mb-0">
-                        You will also be asked for a code from your authenticator app.
+                        Google will ask for your 2-Step Verification as usual.
                     </p>
                 </div>
             </div>
