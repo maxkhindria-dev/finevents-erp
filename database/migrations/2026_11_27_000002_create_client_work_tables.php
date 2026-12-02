@@ -1,5 +1,6 @@
 <?php
 
+use App\Database\SensitiveDatabase;
 use Illuminate\Database\Migrations\Migration;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\Schema;
@@ -60,12 +61,19 @@ return new class extends Migration
         });
 
         // Sensitive: kept apart from projects so it can be locked down separately.
-        Schema::create('project_financials', function (Blueprint $table) {
+        // Sensitive: in its own database on staging and production (see
+        // SensitiveDatabase), so no foreign keys can point across to the main one.
+        $separate = SensitiveDatabase::isSeparate();
+        Schema::connection(SensitiveDatabase::migrationConnection())->create('project_financials', function (Blueprint $table) use ($separate) {
             $table->id();
-            $table->foreignId('project_id')->unique()->constrained()->cascadeOnDelete();
+            $separate
+                ? $table->unsignedBigInteger('project_id')->unique()
+                : $table->foreignId('project_id')->unique()->constrained()->cascadeOnDelete();
             $table->text('budget')->nullable(); // encrypted at field level (AES-256-GCM)
             $table->string('classification', 20)->default('restricted');
-            $table->foreignId('created_by')->nullable()->constrained('people')->nullOnDelete();
+            $separate
+                ? $table->unsignedBigInteger('created_by')->nullable()
+                : $table->foreignId('created_by')->nullable()->constrained('people')->nullOnDelete();
             $table->timestamps();
         });
 
@@ -87,7 +95,7 @@ return new class extends Migration
     public function down(): void
     {
         Schema::dropIfExists('documents');
-        Schema::dropIfExists('project_financials');
+        Schema::connection(SensitiveDatabase::migrationConnection())->dropIfExists('project_financials');
         Schema::dropIfExists('project_members');
         Schema::dropIfExists('projects');
         Schema::dropIfExists('client_members');

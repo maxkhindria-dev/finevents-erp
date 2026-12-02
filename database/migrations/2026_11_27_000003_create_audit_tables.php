@@ -16,8 +16,8 @@ use Illuminate\Support\Facades\Schema;
 |  - audit_archives: a record of each nightly copy to write-once storage.
 |
 | Database triggers refuse UPDATE and DELETE on audit_events for every database
-| login, migrations included. The app's own login also has no UPDATE, DELETE or
-| DROP permission on it (see `php artisan finevents:db:privileges`).
+| login, migrations included. (More triggers protecting audit_chain and
+| audit_archives: 2026_12_03_000001.)
 */
 return new class extends Migration
 {

@@ -5,6 +5,7 @@ namespace App\Models;
 use App\Access\HasVisibilityRules;
 use App\Access\ScopedToViewer;
 use App\Audit\Audited;
+use App\Database\SensitiveDatabase;
 use App\Enums\Classification;
 use App\Enums\SensitiveField;
 use Database\Factories\ProjectFinancialFactory;
@@ -36,15 +37,13 @@ class ProjectFinancial extends Model implements HasVisibilityRules
     protected $fillable = ['project_id', 'budget'];
 
     /**
-     * Sensitive tables are read through their own database login in
-     * production (layer 3). Locally and in ordinary tests this is the
-     * default connection.
+     * Sensitive tables live in their own database, reached through their own
+     * login, on staging and production (layer 3). Locally and in ordinary
+     * tests this is the default connection.
      */
     public function getConnectionName(): ?string
     {
-        $sensitive = config('finevents.sensitive_connection');
-
-        return is_string($sensitive) && $sensitive !== '' ? $sensitive : parent::getConnectionName();
+        return SensitiveDatabase::connection() ?? parent::getConnectionName();
     }
 
     /** @var array<string, mixed> */
@@ -64,11 +63,17 @@ class ProjectFinancial extends Model implements HasVisibilityRules
         return $this->belongsTo(Project::class);
     }
 
-    /** The viewer must see the project AND hold the deal-values permission for its entity. */
+    /**
+     * The viewer must see the project AND hold the deal-values permission for
+     * its entity. The projects are looked up first through the app's own
+     * database (with the viewer's record filter), because the sensitive
+     * database can't see the main one.
+     */
     public function applyVisibility(Builder $query, Person $viewer): void
     {
         $allowedEntities = $viewer->sensitiveEntityIds(SensitiveField::DealValues);
+        $projectIds = Project::query()->whereIn('entity_id', $allowedEntities)->toBase()->pluck('id')->all();
 
-        $query->whereHas('project', fn (Builder $q) => $q->whereIn('entity_id', $allowedEntities));
+        $query->whereIn('project_id', $projectIds);
     }
 }

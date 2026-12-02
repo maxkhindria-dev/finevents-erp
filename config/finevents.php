@@ -26,9 +26,6 @@ return [
     // MySQL login that can read them; the main app login cannot.
     'sensitive_connection' => env('DB_SENSITIVE_CONNECTION'),
 
-    // Host part of the MySQL accounts that finevents:db:privileges grants to.
-    'db_account_host' => env('DB_ACCOUNT_HOST', '%'),
-
     // Only Google accounts from this Workspace domain may sign in. If it is not
     // set, every sign-in is refused (fail closed).
     'workspace_domain' => env('GOOGLE_WORKSPACE_DOMAIN'),

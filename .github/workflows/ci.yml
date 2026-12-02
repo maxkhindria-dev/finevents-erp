@@ -66,16 +66,20 @@ jobs:
           DB_PASSWORD: ci-only-not-a-secret
         run: vendor/bin/pest --order-by=random
 
-      # Permission layer 3: create the real logins the way production has them,
-      # apply the permissions, and prove MySQL itself refuses what it should.
+      # Permission layer 3: build the layout Laravel Cloud gives us (access per
+      # database, no table-level grants), then prove MySQL itself refuses what
+      # it should: two databases, app login on the main one only, sensitive
+      # login on the sensitive one only, the migrator on both.
       - name: Database permission tests (layer 3) with real MySQL logins
         env:
           DB_CONNECTION: mysql
           DB_HOST: 127.0.0.1
           DB_PORT: 3306
-          DB_DATABASE: finevents_test
+          DB_DATABASE: finevents_layer3
           DB_USERNAME: fe_app
           DB_PASSWORD: ci-app-only
+          DB_SENSITIVE_CONNECTION: mysql_sensitive
+          DB_SENSITIVE_DATABASE: finevents_layer3_sensitive
           DB_SENSITIVE_USERNAME: fe_sensitive
           DB_SENSITIVE_PASSWORD: ci-sensitive-only
           DB_MIGRATOR_USERNAME: fe_migrator
@@ -84,13 +88,17 @@ jobs:
         run: |
           mysql -h 127.0.0.1 -uroot -pci-only-not-a-secret -e "
             SET GLOBAL log_bin_trust_function_creators = 1;
+            CREATE DATABASE finevents_layer3;
+            CREATE DATABASE finevents_layer3_sensitive;
             CREATE USER 'fe_app'@'%' IDENTIFIED BY 'ci-app-only';
             CREATE USER 'fe_sensitive'@'%' IDENTIFIED BY 'ci-sensitive-only';
             CREATE USER 'fe_migrator'@'%' IDENTIFIED BY 'ci-migrator-only';
-            GRANT ALL PRIVILEGES ON finevents_test.* TO 'fe_migrator'@'%' WITH GRANT OPTION;
-            GRANT CREATE USER ON *.* TO 'fe_migrator'@'%';"
-          php artisan migrate:fresh --database=mysql_migrator --force
-          php artisan finevents:db:privileges --apply
+            GRANT ALL PRIVILEGES ON finevents_layer3.* TO 'fe_app'@'%';
+            GRANT ALL PRIVILEGES ON finevents_layer3_sensitive.* TO 'fe_sensitive'@'%';
+            GRANT ALL PRIVILEGES ON finevents_layer3.* TO 'fe_migrator'@'%';
+            GRANT ALL PRIVILEGES ON finevents_layer3_sensitive.* TO 'fe_migrator'@'%';"
+          php artisan migrate --database=mysql_migrator --force
+          php artisan finevents:db:check
           vendor/bin/pest tests/Database
 
       - name: Known vulnerabilities in PHP packages

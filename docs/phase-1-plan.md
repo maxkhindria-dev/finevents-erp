@@ -119,7 +119,8 @@ Each pull request gets a plain-English summary and "how to test on staging" step
 | 5. People admin: list, invite, details, role, access, offboarding | ✅ Merged ([#16](https://github.com/maxkhindria-dev/finevents-erp/pull/16)) | See step 5 notes below. |
 | 6. Audit log viewer, access review, Owner alerts | ✅ Merged ([#17](https://github.com/maxkhindria-dev/finevents-erp/pull/17)) | See step 6 notes below. |
 | 7. Organisation, clients and projects screens | ✅ Merged ([#18](https://github.com/maxkhindria-dev/finevents-erp/pull/18)) | See step 7 notes below. |
-| Staging: hosting check | ✅ Merged ([#19](https://github.com/maxkhindria-dev/finevents-erp/pull/19)), run on staging | 4 of 5 checks passed; the database login can't grant table-level permissions. Waiting on Laravel Cloud support. |
+| Staging: hosting check | ✅ Merged ([#19](https://github.com/maxkhindria-dev/finevents-erp/pull/19)), run on staging | 4 of 5 checks passed; Laravel MySQL can't grant table-level permissions (confirmed by support). |
+| Staging: sensitive database (Option A) | In review | Sensitive tables in their own database; audit bookkeeping protected by triggers; `finevents:db:check` proves the layout on every deployment. |
 
 ### Step 2 notes (decisions made while building)
 - **People are the login identity.** There is no separate "users" table and no passwords. Role and status can't be set by mass assignment; they change only through permission-checked actions.
@@ -143,7 +144,7 @@ Each pull request gets a plain-English summary and "how to test on staging" step
   - the app login has only SELECT and INSERT on the log;
   - the model refuses changes in code.
 - **Tampering is detected** by `finevents:audit:verify`, run daily: an altered, missing or re-sealed entry is reported along with the first broken link. `finevents:audit:archive` then copies new entries to write-once storage.
-- **Layer 3:** the app runs as a MySQL login with no access to sensitive tables. Budgets are read through a separate login, and migrations use a third. `finevents:db:privileges` prints or applies the exact permissions, and tests connect as each real login to prove MySQL refuses what it should.
+- **Layer 3:** the app runs as a MySQL login with no access to sensitive tables. Budgets are read through a separate login, and migrations use a third. Since 2 Dec 2026, sensitive tables live in their own database, because Laravel Cloud only grants access per database. `finevents:db:check` proves the layout on every deployment, and tests connect as each real login to prove MySQL refuses what it should.
 - **Still to come:** project and client membership changes and entity-scope grants (join tables) are logged explicitly when the screens that change them are built (step 5). "Viewed a restricted record" and sign-in events come with the screens (steps 4–7). Owner email alerts come in step 6.
 - **Hosting requirements found:** see `docs/deployment-checklist.md`. The most important is `log_bin_trust_function_creators = 1` on managed MySQL.
 
