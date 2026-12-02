@@ -58,6 +58,8 @@ php artisan finevents:db:check
 
 It tries, for real, the five things permission layer 3 needs: (1) the app login connects, (2) the sensitive login connects, (3) the migrator can create triggers, (4) the migrator can grant table-by-table permissions, (5) the migrator can reset a login's permissions. It cleans up after itself and touches no FinEvents data. When all five pass, replace it with the normal deploy commands (below).
 
+**Result on staging (30 Nov 2026, Laravel MySQL 8.4, Frankfurt):** 4 of 5 checks passed. Both logins connect, triggers work (`log_bin_trust_function_creators` is already 1), and logins can be reset. **Failed:** the default superuser has no `GRANT OPTION`, so table-by-table permissions can't be set. Laravel Cloud support was asked on 30 Nov 2026 to enable it, and whether it would keep our permission changes. The environment was renamed from "production" to "staging". Nothing has been migrated.
+
 If any check fails on Laravel MySQL, the options are:
 1. Ask Laravel Cloud support to enable the missing right (for example `log_bin_trust_function_creators`).
 2. Use an AWS RDS MySQL database in Frankfurt, which we can configure fully. Laravel's "Private Cloud" offering includes RDS (sold through their sales team). Otherwise we run RDS in our own AWS account and connect to it over an encrypted connection.

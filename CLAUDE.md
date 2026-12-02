@@ -221,7 +221,7 @@ Each phase ends with a tested release on staging that Max signs off before the n
 - [x] Freelancer sign-in → freelancers have FinEvents Google accounts; the app stays Internal to the Workspace.
 - [x] Secrets manager → Dashlane.
 - [x] Hosting → Laravel Cloud (EU).
-- [ ] *(added by Claude)* Which team and entity do Sarah and Elodie manage as Admins? (needed when accounts are created)
+- [x] *(added by Claude)* Which team and entity do Sarah and Elodie manage as Admins? → both cover all three entities. Sarah: projects and CRM, with deal values, but no HR or Finance. Elodie: everything (Admin plus every sensitive permission).
 
 ## Decisions log
 
@@ -238,4 +238,5 @@ Each phase ends with a tested release on staging that Max signs off before the n
 | 2026-11-30 | Step 6 built: audit log viewer (Owner + Super Admins; export Owner only, fresh check, audited, alerted, CSV-injection safe), nightly integrity result shown and alerted on failure; quarterly access review with flags and frozen sign-off snapshot, weekly reminder when overdue; Owner alerts for new-country sign-in (trusted edge header only) and repeated failures (wrong codes, refused sign-ins, 403s) | Claude Code |
 | 2026-11-30 | Step 7 built (last Phase 1 build step): organisation (entities, teams), clients and projects screens; automatic project codes per entity and year; audited team/client membership; budgets shown and edited only with the deal-values permission; no deletion (projects close via status). Menu groups future modules under "Coming later" | Claude Code |
 | 2026-11-30 | Staging prep: Laravel Cloud's MySQL documentation only offers read-only/read-write logins per database, so `finevents:db:check` (run as the first deploy command) proves the hosted database supports permission layer 3 (triggers, table-level grants, permission reset) before anything is migrated. Region: EU Central (Frankfurt) | Claude Code |
+| 2026-11-30 | Access for the first Admins. **Sarah:** Admin on France, UK and USA, with the deal-values permission (covers project budgets) in all three; no salaries, day rates or bank details; no Finance or HR modules. **Elodie:** Admin on France, UK and USA with every sensitive permission in all three. Finance and HR (time off) access will be separate, explicitly granted module permissions, designed in the Phase 5 and 6 plans | Max |
 | 2026-12-01 | Sign-in simplified: everyday sign-in is Google only, relying on Google Workspace's enforced 2-Step Verification (Google can't tell the app when someone last used it). Before sensitive actions (role changes, permission grants, exports, offboarding, access-review sign-off, later finance syncs), the ERP still asks for its own check from the last 10 minutes: passkey or hardware key for Owner and Super Admins, authenticator app for Admins. Users and freelancers never see it. The break-glass account is unchanged | Max |
