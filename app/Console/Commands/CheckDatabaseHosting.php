@@ -2,88 +2,90 @@
 
 namespace App\Console\Commands;
 
+use App\Database\SensitiveDatabase;
 use Illuminate\Console\Command;
+use Illuminate\Database\QueryException;
 use Illuminate\Support\Facades\DB;
+use RuntimeException;
 use Throwable;
 
 /**
- * Checks that a hosted MySQL database can support permission layer 3, before
- * anything is migrated. Run it once on a new environment (as a deploy command,
- * or in the hosting console):
+ * Proves permission layer 3 is in place on a hosted environment. Runs as the
+ * second deploy command, after migrations, on every deployment:
  *
+ *   php artisan migrate --database=mysql_migrator --force
  *   php artisan finevents:db:check
  *
- * It tries, for real, the five things layer 3 depends on and reports each one
- * in plain English. The only things it creates are a scratch table (with one
- * trigger) and a locked temporary login, both removed again straight away.
- * It never touches FinEvents data or the real logins' permissions.
+ * Layer 3 on Laravel Cloud ("Option A", decided 2 Dec 2026): sensitive tables
+ * live in their own database. The app's login can't reach it, the sensitive
+ * login can reach nothing else, and triggers protect the audit log. Each
+ * check is tried for real; a failure stops the deployment before it goes live.
+ * It only reads: nothing is created or changed.
  */
 class CheckDatabaseHosting extends Command
 {
     protected $signature = 'finevents:db:check
-        {--connection=mysql_migrator : The login that runs migrations and grants}';
+        {--connection=mysql_migrator : A login that can see both databases (used to list tables and triggers)}';
 
-    protected $description = 'Check that the hosted MySQL database supports the three-login permission setup';
+    protected $description = 'Check that the hosted databases enforce the FinEvents permission layout';
 
-    private const SCRATCH_TABLE = '_finevents_hosting_check';
-
-    private const SCRATCH_LOGIN = '_fe_hosting_check';
+    /** Triggers that protect the audit log, for every login. */
+    public const AUDIT_TRIGGERS = [
+        'audit_events_no_update', 'audit_events_no_delete',
+        'audit_chain_forward_only', 'audit_chain_no_delete',
+        'audit_archives_no_update', 'audit_archives_no_delete',
+    ];
 
     private bool $allPassed = true;
 
     public function handle(): int
     {
-        $migrator = (string) $this->option('connection');
+        $inspector = (string) $this->option('connection');
 
-        if (DB::connection($migrator)->getDriverName() !== 'mysql') {
-            $this->error("The {$migrator} connection is not MySQL. This check is for the hosted MySQL database.");
+        if (DB::connection($inspector)->getDriverName() !== 'mysql') {
+            $this->error("The {$inspector} connection is not MySQL. This check is for the hosted MySQL databases.");
 
             return self::FAILURE;
         }
 
-        $this->facts($migrator);
+        $sensitive = SensitiveDatabase::connection();
+        if ($sensitive === null) {
+            $this->error('DB_SENSITIVE_CONNECTION is not set, so sensitive tables would share the main database. Set it to mysql_sensitive.');
+
+            return self::FAILURE;
+        }
+
+        $main = DB::connection('mysql')->getDatabaseName();
+        $sensitiveDb = DB::connection($sensitive)->getDatabaseName();
+
+        $this->line("Main database: {$main}");
+        $this->line("Sensitive database: {$sensitiveDb}");
         $this->newLine();
 
         $this->check('The app login connects', fn () => $this->whoAmI('mysql'),
-            'Create the app login in the hosting dashboard and set DB_USERNAME / DB_PASSWORD to it.');
-        $this->check('The sensitive login connects', fn () => $this->whoAmI('mysql_sensitive'),
-            'Create the sensitive login in the hosting dashboard and set DB_SENSITIVE_USERNAME / DB_SENSITIVE_PASSWORD to it.');
-        $this->check('The migrator login can create triggers (the audit log relies on them)', fn () => $this->tryTrigger($migrator),
-            'The database needs log_bin_trust_function_creators = 1, or a migrator login allowed to create triggers.');
-        $this->check('The migrator login can set table-by-table permissions', fn () => $this->tryGrant($migrator),
-            'The migrator login needs the right to grant permissions (GRANT OPTION) on the app database.');
-        $this->check("The migrator login can reset a login's permissions", fn () => $this->tryReset($migrator),
-            'The migrator login needs the CREATE USER right, which finevents:db:privileges uses to clear old permissions.');
+            'Set DB_USERNAME and DB_PASSWORD to the app login (fe_app).');
+        $this->check('The sensitive login connects', fn () => $this->whoAmI($sensitive),
+            'Set DB_SENSITIVE_USERNAME and DB_SENSITIVE_PASSWORD to the sensitive login (fe_sensitive).');
+        $this->check('Sensitive tables are in their own database, and only there', fn () => $this->sensitiveTablesSeparate($inspector, $main, $sensitiveDb),
+            'Create a separate database for sensitive tables, set DB_SENSITIVE_DATABASE to it, and run the migrations again.');
+        $this->check("The app login can't read the sensitive database", fn () => $this->refused('mysql', $sensitiveDb, SensitiveDatabase::TABLES[0]),
+            "In the hosting dashboard, limit the app login's access to the main database only.");
+        $this->check("The sensitive login can't read the main database", fn () => $this->refused($sensitive, $main, 'people'),
+            "In the hosting dashboard, limit the sensitive login's access to the sensitive database only.");
+        $this->check('Triggers protect the audit log', fn () => $this->auditTriggers($inspector, $main),
+            'Run the migrations again as the migrator. Creating triggers needs log_bin_trust_function_creators = 1.');
 
-        $this->dropScratch($migrator);
         $this->newLine();
 
         if ($this->allPassed) {
-            $this->info('All checks passed: this database supports the FinEvents permission setup.');
+            $this->info('All checks passed: the databases enforce the FinEvents permission layout.');
 
             return self::SUCCESS;
         }
 
-        $this->error('Some checks failed. Do not migrate until they pass (see docs/deployment-checklist.md).');
+        $this->error('Some checks failed. This deployment must not go live (see docs/deployment-checklist.md).');
 
         return self::FAILURE;
-    }
-
-    /** Background facts, shown so a failure can be diagnosed from the log alone. */
-    private function facts(string $migrator): void
-    {
-        $db = DB::connection($migrator);
-        $row = (array) $db->selectOne('SELECT VERSION() AS version, CURRENT_USER() AS login, @@log_bin AS log_bin, @@log_bin_trust_function_creators AS trust_creators');
-
-        $this->line('MySQL version: '.$row['version']);
-        $this->line('Migrator login: '.$row['login']);
-        $this->line('Binary log on: '.($row['log_bin'] ? 'yes' : 'no'));
-        $this->line('log_bin_trust_function_creators: '.$row['trust_creators']);
-        $this->line('Migrator permissions:');
-
-        foreach ($db->select('SHOW GRANTS FOR CURRENT_USER()') as $grant) {
-            $this->line('  '.array_values((array) $grant)[0]);
-        }
     }
 
     /** @param callable(): string $attempt */
@@ -107,66 +109,66 @@ class CheckDatabaseHosting extends Command
         return 'as '.(string) DB::connection($connection)->scalar('SELECT CURRENT_USER()');
     }
 
-    private function tryTrigger(string $migrator): string
+    private function sensitiveTablesSeparate(string $inspector, string $main, string $sensitiveDb): string
     {
-        $db = DB::connection($migrator);
-        $this->dropScratch($migrator);
-        $db->statement('CREATE TABLE `'.self::SCRATCH_TABLE.'` (id INT PRIMARY KEY)');
-        $db->unprepared('CREATE TRIGGER `'.self::SCRATCH_TABLE.'_no_update` BEFORE UPDATE ON `'.self::SCRATCH_TABLE.'` '
-            ."FOR EACH ROW SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'hosting check'");
-
-        return '';
-    }
-
-    private function tryGrant(string $migrator): string
-    {
-        $db = DB::connection($migrator);
-        $app = (string) DB::connection('mysql')->scalar('SELECT CURRENT_USER()');
-        $at = (int) strrpos($app, '@');
-        [$user, $host] = [substr($app, 0, $at), substr($app, $at + 1)];
-        $account = $this->quoteString($user).'@'.$this->quoteString($host);
-        $table = '`'.str_replace('`', '``', $db->getDatabaseName()).'`.`'.self::SCRATCH_TABLE.'`';
-
-        if (! $db->getSchemaBuilder()->hasTable(self::SCRATCH_TABLE)) {
-            $db->statement('CREATE TABLE `'.self::SCRATCH_TABLE.'` (id INT PRIMARY KEY)');
+        if ($main === $sensitiveDb) {
+            throw new RuntimeException("the sensitive database is the main database ({$main})");
         }
 
-        $db->statement("GRANT SELECT ON {$table} TO {$account}");
-        $db->statement("REVOKE SELECT ON {$table} FROM {$account}");
+        foreach (SensitiveDatabase::TABLES as $table) {
+            if (! $this->tableExists($inspector, $sensitiveDb, $table)) {
+                throw new RuntimeException("{$table} is missing from {$sensitiveDb}");
+            }
+            if ($this->tableExists($inspector, $main, $table)) {
+                throw new RuntimeException("{$table} also exists in the main database {$main}");
+            }
+        }
 
-        return 'tried on the app login';
+        return count(SensitiveDatabase::TABLES).' sensitive table(s)';
     }
 
-    /** finevents:db:privileges starts with REVOKE ALL ... FROM, which needs CREATE USER. Tried on a throwaway login. */
-    private function tryReset(string $migrator): string
+    /** Passes only if MySQL refuses this login access to the other database. */
+    private function refused(string $connection, string $database, string $table): string
     {
-        $db = DB::connection($migrator);
-        $account = $this->quoteString(self::SCRATCH_LOGIN).'@'.$this->quoteString((string) config('finevents.db_account_host', '%'));
-
-        $db->statement("DROP USER IF EXISTS {$account}");
-        $db->statement("CREATE USER {$account} IDENTIFIED BY ".$this->quoteString(bin2hex(random_bytes(16))).' ACCOUNT LOCK');
+        $q = fn (string $name) => '`'.str_replace('`', '``', $name).'`';
 
         try {
-            $db->statement("REVOKE ALL PRIVILEGES, GRANT OPTION FROM {$account}");
-        } finally {
-            $db->statement("DROP USER IF EXISTS {$account}");
+            DB::connection($connection)->select("SELECT 1 FROM {$q($database)}.{$q($table)} LIMIT 1");
+        } catch (QueryException $e) {
+            if (str_contains($e->getMessage(), 'denied')) {
+                return 'refused by MySQL';
+            }
+
+            throw $e;
         }
 
-        return 'tried on a temporary, locked login';
+        throw new RuntimeException("it could read {$database}.{$table}");
     }
 
-    private function dropScratch(string $migrator): void
+    private function auditTriggers(string $inspector, string $main): string
     {
-        try {
-            DB::connection($migrator)->statement('DROP TABLE IF EXISTS `'.self::SCRATCH_TABLE.'`');
-        } catch (Throwable) {
-            // Nothing was created, or the login can't drop tables: either way, nothing to clean.
+        $present = DB::connection($inspector)
+            ->table('information_schema.TRIGGERS')
+            ->where('TRIGGER_SCHEMA', $main)
+            ->pluck('TRIGGER_NAME')
+            ->map(fn ($name) => strtolower((string) $name))
+            ->all();
+
+        $missing = array_diff(self::AUDIT_TRIGGERS, $present);
+        if ($missing !== []) {
+            throw new RuntimeException('missing: '.implode(', ', $missing));
         }
+
+        return count(self::AUDIT_TRIGGERS).' triggers';
     }
 
-    private function quoteString(string $value): string
+    private function tableExists(string $inspector, string $database, string $table): bool
     {
-        return "'".str_replace("'", "''", $value)."'";
+        return DB::connection($inspector)
+            ->table('information_schema.TABLES')
+            ->where('TABLE_SCHEMA', $database)
+            ->where('TABLE_NAME', $table)
+            ->exists();
     }
 
     private function firstLine(string $message): string

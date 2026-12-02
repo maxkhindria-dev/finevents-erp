@@ -48,47 +48,47 @@ Changing either key later makes existing encrypted fields, or existing audit sea
 ## Laravel Cloud specifics (checked against its documentation, 30 Nov 2026)
 
 - **Region:** EU Central (Frankfurt), `eu-central-1`, for the app and the database. They must be in the same region.
-- **Database:** Laravel MySQL. Its default login (Laravel Cloud fills in `DB_USERNAME` / `DB_PASSWORD` automatically) becomes the **migrator**. Copy its credentials into `DB_MIGRATOR_USERNAME` / `DB_MIGRATOR_PASSWORD`.
-- **App and sensitive logins:** create both under *Organization → Resources → Databases → (cluster) → Database users → New user*, as "Read-write" on the app database. Laravel Cloud shows each password once: save it in Dashlane immediately. Then set `DB_USERNAME` / `DB_PASSWORD` and `DB_SENSITIVE_USERNAME` / `DB_SENSITIVE_PASSWORD` as custom variables. Custom variables override the ones Laravel Cloud fills in, so the running app doesn't use the default (all-powerful) login. `finevents:db:privileges` then narrows both logins table by table.
+- **Databases (permission layer 3, "Option A", decided 2 Dec 2026):** one Laravel MySQL cluster holding **two databases**: the main one (`production` on staging) and **`sensitive`**, for budgets and later bank details, rates and salaries. Laravel Cloud grants access per database only. It doesn't allow table-level permissions or GRANT OPTION, and it resets any manual grants (confirmed by Laravel Cloud support, 2 Dec 2026).
+- **Three logins:**
+  - **Migrator:** the cluster's default superuser. Laravel Cloud fills in `DB_USERNAME` / `DB_PASSWORD` for it automatically; copy them into `DB_MIGRATOR_USERNAME` / `DB_MIGRATOR_PASSWORD` (the password as a Secret). Used only by the deploy commands.
+  - **App (`fe_app`):** *Database users → New user*, **Read-write, main database only**. Set `DB_USERNAME` / `DB_PASSWORD`. These custom values override the ones Laravel Cloud fills in, so the running app never uses the superuser.
+  - **Sensitive (`fe_sensitive`):** **Read-write, `sensitive` database only**. Set `DB_SENSITIVE_USERNAME` / `DB_SENSITIVE_PASSWORD`, `DB_SENSITIVE_DATABASE=sensitive` and `DB_SENSITIVE_CONNECTION=mysql_sensitive`.
+
+  Laravel Cloud shows each new password once: save it in Dashlane immediately.
 - **Encrypted connection:** set `MYSQL_ATTR_SSL_CA=/etc/ssl/certs/ca-certificates.crt`.
 - **Keys:** store `APP_KEY`, `FIELD_ENCRYPTION_KEY`, `AUDIT_CHAIN_KEY`, the database passwords and `GOOGLE_CLIENT_SECRET` as Laravel Cloud **Secrets** (encrypted), linked to the environment, with Dashlane as the master copy.
 - **Backups:** turn on backups for the database cluster (*Backups → Settings*). Staging: at least 2 days. Production: at least 7 days.
 - **Edge network:** every request passes through Cloudflare, and the app can't be reached any other way. Laravel Cloud's documentation doesn't say whether the `CF-IPCountry` header reaches the app, so check this on staging before setting `TRUST_COUNTRY_HEADER=true`. Turn on HSTS in the Edge network settings.
-- **First deployment on a new environment: run the hosting check before anything else.** Set the deploy command to:
 
-```bash
-php artisan finevents:db:check
-```
-
-It tries, for real, the five things permission layer 3 needs: (1) the app login connects, (2) the sensitive login connects, (3) the migrator can create triggers, (4) the migrator can grant table-by-table permissions, (5) the migrator can reset a login's permissions. It cleans up after itself and touches no FinEvents data. When all five pass, replace it with the normal deploy commands (below).
-
-**Result on staging (30 Nov 2026, Laravel MySQL 8.4, Frankfurt):** 4 of 5 checks passed. Both logins connect, triggers work (`log_bin_trust_function_creators` is already 1), and logins can be reset. **Failed:** the default superuser has no `GRANT OPTION`, so table-by-table permissions can't be set. Laravel Cloud support was asked on 30 Nov 2026 to enable it, and whether it would keep our permission changes. The environment was renamed from "production" to "staging". Nothing has been migrated.
-
-If any check fails on Laravel MySQL, the options are:
-1. Ask Laravel Cloud support to enable the missing right (for example `log_bin_trust_function_creators`).
-2. Use an AWS RDS MySQL database in Frankfurt, which we can configure fully. Laravel's "Private Cloud" offering includes RDS (sold through their sales team). Otherwise we run RDS in our own AWS account and connect to it over an encrypted connection.
-3. Adapt layer 3 to whole-database logins (for example, sensitive tables in a separate database). This means a code change and Max's approval, because it weakens the audit-log protection if triggers aren't available.
+**History (30 Nov to 2 Dec 2026):** the first check on staging found that Laravel MySQL can't set table-by-table permissions. Support confirmed this is by design. Max chose Option A (above) over running a separate Amazon database.
 
 ## MySQL (managed, EU)
 
-1. **Three logins** (permission layer 3):
-   - **Migrator:** `DB_MIGRATOR_USERNAME` / `DB_MIGRATOR_PASSWORD`, with all privileges on the app database `WITH GRANT OPTION`, plus `CREATE USER`. Used only by deploy commands.
-   - **App:** `DB_USERNAME` / `DB_PASSWORD`. Created empty. Its permissions come from the command below.
-   - **Sensitive:** `DB_SENSITIVE_USERNAME` / `DB_SENSITIVE_PASSWORD`. Created empty, same as the app login. Also set `DB_SENSITIVE_CONNECTION=mysql_sensitive`.
-2. **`log_bin_trust_function_creators = 1`** in the database's parameter settings. Managed MySQL keeps a binary log, and without this setting the migrator can't create the triggers that make the audit log append-only. The deploy fails loudly if it's missing.
-3. **Point-in-time recovery switched on**, with daily encrypted backups (RPO ≤ 24 h).
+1. **`log_bin_trust_function_creators = 1`.** Managed MySQL keeps a binary log, and without this setting the migrator can't create the triggers that protect the audit log. It's already on for Laravel MySQL (checked 30 Nov 2026). The deploy fails loudly if it's missing.
+2. **Backups with point-in-time recovery on** (RPO ≤ 24 h).
+3. **What the database itself enforces** (for client security reviews):
+   - The app's login can't read or change sensitive data at all. It's in another database the app's login has no access to.
+   - The sensitive login can reach nothing but sensitive data.
+   - Triggers stop every login, the app's included, from editing or deleting audit entries, winding back the audit seal, or changing archive records.
+   - **Known limit:** the app's login has full rights on the main database, as Laravel Cloud sets it up. So it could technically empty or drop a whole audit table. That would be **detected** by the nightly seal check, which alerts the Owner, and the write-once archive copy keeps the history (see *Audit log archive*). The log is therefore tamper-evident, as CLAUDE.md §5.5 requires, but not tamper-proof against the app's own login.
 
 ## Deploy commands (Laravel Cloud → Deployments)
 
+Two lines, in this order:
+
 ```bash
 php artisan migrate --database=mysql_migrator --force
+php artisan finevents:db:check
 ```
 
-```bash
-php artisan finevents:db:privileges --apply
-```
+The first builds or updates the tables. Sensitive tables are created in the `sensitive` database automatically. The second proves the layout on **every** deployment, and stops the deployment before it goes live if anything is wrong. It checks that:
+- both logins connect;
+- sensitive tables are in their own database, and only there;
+- the app's login can't read the sensitive database;
+- the sensitive login can't read the main database;
+- all six audit triggers are in place.
 
-The second command must run after **every** migration, because new tables need their permissions. To see exactly what it will grant without changing anything, run it without `--apply`.
+It only reads; nothing is created or changed.
 
 ## Audit log archive
 

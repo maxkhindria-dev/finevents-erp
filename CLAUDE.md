@@ -5,7 +5,7 @@ Brief dated 26 Nov 2026 · Owner: Max. Keep this file updated as decisions chang
 ## How Claude Code works on this project
 
 - **Permissions:** every model uses `ScopedToViewer` and implements `HasVisibilityRules`; every model has a policy in `app/Policies`; any change to who-sees-what updates `tests/Feature/Permissions` first. Trusted background work uses `app(AccessContext::class)->runAsSystem(...)`, never `withoutGlobalScopes()`.
-- **Audit:** every model also uses `Audited`. Never write to `audit_events` except through `AuditLogger`. A new sensitive table goes in `DatabasePrivileges::SENSITIVE_TABLES` and uses the sensitive connection. A new deployment requirement goes in `docs/deployment-checklist.md`.
+- **Audit:** every model also uses `Audited`. Never write to `audit_events` except through `AuditLogger`. A new sensitive table is created in the sensitive database (its migration uses `SensitiveDatabase::migrationConnection()`, with no foreign keys to the main database), is listed in `SensitiveDatabase::TABLES`, and uses the sensitive connection. A new deployment requirement goes in `docs/deployment-checklist.md`.
 
 - **Dependencies:** add releases that have been public for at least 14 days, **unless a newer release fixes a known vulnerability** (`composer audit` / `npm audit`), in which case use the lowest fixed version. Never add a package with an open advisory.
 
@@ -140,7 +140,7 @@ File contents live in Google Drive; the ERP stores IDs and metadata only.
 - Owner break-glass account: separate credentials stored offline; every use alerts by email.
 
 ### 5.2 Authorisation
-- Server-side role and scope checks on every request (Laravel Policies), plus automatic query scopes on every model, plus restricted MySQL users and triggers (audit log write-once, sensitive tables on a separate connection).
+- Server-side role and scope checks on every request (Laravel Policies), plus automatic query scopes on every model, plus separate MySQL databases and logins (sensitive tables in their own database, which only the sensitive login can reach) and triggers (audit log write-once; see the decisions log, 2 Dec 2026).
 - Deny by default; automated tests prove each role cannot reach a higher role's or another entity's data.
 - No shared accounts, no shared API keys.
 
@@ -241,3 +241,4 @@ Each phase ends with a tested release on staging that Max signs off before the n
 | 2026-11-30 | Access for the first Admins. **Sarah:** Admin on France, UK and USA, with the deal-values permission (covers project budgets) in all three; no salaries, day rates or bank details; no Finance or HR modules. **Elodie:** Admin on France, UK and USA with every sensitive permission in all three. Finance and HR (time off) access will be separate, explicitly granted module permissions, designed in the Phase 5 and 6 plans | Max |
 | 2026-12-01 | Sign-in simplified: everyday sign-in is Google only, relying on Google Workspace's enforced 2-Step Verification (Google can't tell the app when someone last used it). Before sensitive actions (role changes, permission grants, exports, offboarding, access-review sign-off, later finance syncs), the ERP still asks for its own check from the last 10 minutes: passkey or hardware key for Owner and Super Admins, authenticator app for Admins. Users and freelancers never see it. The break-glass account is unchanged | Max |
 | 2026-12-02 | Google Workspace 2-Step Verification enforced from 10 Jan 2027 (1-week grace for new users); Google session length 12 h. Freelancers' licences keep a fixed 14-day Google session: accepted, given the ERP's own 12-hour limit, freelancers' project-only access and access expiry | Max |
+| 2026-12-02 | Permission layer 3 adapted to Laravel Cloud ("Option A"; Laravel MySQL allows access per database only, no table-level grants or GRANT OPTION, confirmed by support). Sensitive tables move to their own `sensitive` database: the app login can't reach it and the sensitive login can reach nothing else. Triggers stop every login from editing or deleting audit entries, winding back the seal or changing archive records. Known limit: the app login could empty or drop a whole audit table; this is caught by the nightly seal check and the write-once archive, so the log stays tamper-evident. `finevents:db:privileges` retired; `finevents:db:check` proves the layout on every deployment | Max |

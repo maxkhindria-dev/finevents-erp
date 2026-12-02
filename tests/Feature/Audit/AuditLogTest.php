@@ -123,6 +123,27 @@ it('refuses to edit or delete audit entries at the database level', function (st
     expect($attempt)->toThrow(QueryException::class, 'append-only');
 })->with(['update', 'delete']);
 
+it('refuses to wind back the seal or touch the archive records', function (callable $tamper) {
+    asSystem(fn () => Project::factory()->in($this->france)->create());
+    DB::table('audit_archives')->insert([
+        'from_seq' => 1, 'to_seq' => 1, 'last_hash' => str_repeat('a', 64),
+        'disk' => 'test', 'path' => 'test', 'file_sha256' => str_repeat('b', 64),
+    ]);
+
+    expect($tamper)->toThrow(QueryException::class, 'protected');
+})->with([
+    'wind the seal back to hide entries' => [fn () => DB::table('audit_chain')->update(['last_seq' => 0])],
+    'delete the seal' => [fn () => DB::table('audit_chain')->delete()],
+    'rewrite an archive record' => [fn () => DB::table('audit_archives')->update(['path' => 'elsewhere'])],
+    'delete archive records' => [fn () => DB::table('audit_archives')->delete()],
+]);
+
+it('still lets the seal move forward as entries are added', function () {
+    asSystem(fn () => Project::factory()->count(2)->in($this->france)->create());
+
+    expect((int) DB::table('audit_chain')->value('last_seq'))->toBe((int) DB::table('audit_events')->max('seq'));
+});
+
 it('refuses to create, edit or delete audit entries through the model', function () {
     asSystem(fn () => Project::factory()->in($this->france)->create());
     $event = asSystem(fn () => AuditEvent::query()->firstOrFail());
@@ -186,6 +207,15 @@ it('detects the most recent entries being removed', function () {
     DB::table('audit_events')->where('seq', $last)->delete();
 
     expect(app(AuditChainVerifier::class)->firstProblem())->toContain('latest entries are missing');
+});
+
+it('detects the whole log being emptied', function () {
+    asSystem(fn () => Project::factory()->count(3)->in($this->france)->create());
+    dropAuditTriggers();
+    DB::table('audit_events')->delete(); // e.g. a login with full rights emptying the table
+
+    expect(app(AuditChainVerifier::class)->firstProblem())->toContain('latest entries are missing');
+    $this->artisan('finevents:audit:verify')->assertFailed();
 });
 
 it('detects an entry re-sealed without the secret key', function () {

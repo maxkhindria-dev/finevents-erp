@@ -65,15 +65,17 @@ final class AccessWorld
             [$fr, $uk, $us] = [$w->entities['FR'], $w->entities['UK'], $w->entities['US']];
 
             $w->people = [
-                'owner' => Person::factory()->owner()->in($fr)->create(),
-                'super_admin' => Person::factory()->superAdmin()->in($uk)->create(),
-                'admin_fr' => Person::factory()->admin()->in($fr)->create(),
-                'admin_uk' => Person::factory()->admin()->in($uk)->create(),
-                'user_fr' => Person::factory()->in($fr)->create(),
-                'freelancer_fr' => Person::factory()->freelancer()->in($fr)->create(),
-                'freelancer_expired' => Person::factory()->freelancer('-1 day')->in($fr)->create(),
-                'user_suspended' => Person::factory()->suspended()->in($fr)->create(),
-                'user_uk' => Person::factory()->in($uk)->create(),
+                // Fixed names: random ones can contain each other ("Phoebe Martin" in
+                // "Phoebe Martinez") and make "doesn't see" checks fail by chance.
+                'owner' => Person::factory()->owner()->in($fr)->create(['full_name' => 'Oona Owner']),
+                'super_admin' => Person::factory()->superAdmin()->in($uk)->create(['full_name' => 'Sasha Leader']),
+                'admin_fr' => Person::factory()->admin()->in($fr)->create(['full_name' => 'Fleur Admin']),
+                'admin_uk' => Person::factory()->admin()->in($uk)->create(['full_name' => 'Harry Admin']),
+                'user_fr' => Person::factory()->in($fr)->create(['full_name' => 'Lucie User']),
+                'freelancer_fr' => Person::factory()->freelancer()->in($fr)->create(['full_name' => 'Fabien Freelance']),
+                'freelancer_expired' => Person::factory()->freelancer('-1 day')->in($fr)->create(['full_name' => 'Ernest Expired']),
+                'user_suspended' => Person::factory()->suspended()->in($fr)->create(['full_name' => 'Sophie Suspended']),
+                'user_uk' => Person::factory()->in($uk)->create(['full_name' => 'Uma User']),
             ];
 
             $w->people['admin_uk']->extraEntities()->attach($us->id);
