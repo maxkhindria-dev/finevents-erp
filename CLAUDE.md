@@ -43,12 +43,12 @@ Four roles, enforced on the server **and** at the data layer (automatic query sc
 | Owner | Max only (one account + sealed break-glass account) | Everything: billing/hosting, delete workspace, create/demote Super Admins, all audit logs, export all data, approve finance syncs above a threshold | Bypass MFA or the audit log |
 | Super Admin | Leadership (e.g. head of events, finance lead) | Manage Admins and Users, all modules across all entities, company dashboards, margins and rates, finance review and sync, integration settings | Change Owner, delete workspace, edit/delete audit logs |
 | Admin | Team leads, finance assistant | Manage Users in their team/entity, all projects and clients in scope, approve time and leave for their team, edit wiki sections they own | See salaries/day rates outside their team, change security settings, manage integrations |
-| User | Staff and freelancers | Own time and leave, assigned projects and clients, read wiki (freelancers: only sections tagged for them) | See finance, others' time detail, pipeline value, unassigned clients |
+| User | Staff and freelancers | Own time and leave, assigned projects and clients, read wiki (freelancers: only sections tagged for them); employees also see deal values and margins on their clients (decided 4 Dec 2026) | See finance, others' time detail, unassigned clients; freelancers never see deal values or margins |
 
 **Rules for every role**
 - Least privilege by default: new accounts start as User with no project access.
 - Scope by entity (France, UK, USA) and by project as well as by role.
-- Sensitive fields (bank details, day rates, salaries, deal values) are a separate, explicitly granted permission.
+- Sensitive fields (bank details, day rates, salaries) are a separate, explicitly granted permission. Deal values and margins are visible to all employees, never freelancers (decided 4 Dec 2026).
 - Role changes, exports and permission grants are logged and emailed to the Owner.
 - Quarterly access review screen (every user, role, last login), signed off by a Super Admin.
 - One-click offboarding revokes sessions, API tokens and Google connections immediately.
@@ -203,7 +203,7 @@ Environments: development (local), staging (test data; Max + pilot group), produ
 Each phase ends with a tested release on staging that Max signs off before the next starts.
 
 1. **Foundation:** repo, environments, Google sign-in with MFA, four roles, three-layer permissions, audit log, core records, user/role admin screens. → plan in `docs/phase-1-plan.md`
-2. **CRM:** clients, contacts, deals, pipeline/metrics, Gmail logging, follow-up alerts, weekly digest. → plan in `docs/phase-2-plan.md` (proposed 3 Dec 2026, awaiting approval)
+2. **CRM:** clients, contacts, deals, pipeline/metrics, Gmail logging, follow-up alerts, weekly digest. → plan in `docs/phase-2-plan.md` (approved 4 Dec 2026)
 3. **Time tracking:** timer, manual entries, suggestions from Gmail/Calendar/Drive, approvals, reports. Retire Toggl.
 4. **Projects:** tasks, email/doc sync, Drive filing, health dashboard.
 5. **Finance:** statement import, matching, review screen, Pennylane/Xero sync.
@@ -242,3 +242,4 @@ Each phase ends with a tested release on staging that Max signs off before the n
 | 2026-12-01 | Sign-in simplified: everyday sign-in is Google only, relying on Google Workspace's enforced 2-Step Verification (Google can't tell the app when someone last used it). Before sensitive actions (role changes, permission grants, exports, offboarding, access-review sign-off, later finance syncs), the ERP still asks for its own check from the last 10 minutes: passkey or hardware key for Owner and Super Admins, authenticator app for Admins. Users and freelancers never see it. The break-glass account is unchanged | Max |
 | 2026-12-02 | Google Workspace 2-Step Verification enforced from 10 Jan 2027 (1-week grace for new users); Google session length 12 h. Freelancers' licences keep a fixed 14-day Google session: accepted, given the ERP's own 12-hour limit, freelancers' project-only access and access expiry | Max |
 | 2026-12-02 | Permission layer 3 adapted to Laravel Cloud ("Option A"; Laravel MySQL allows access per database only, no table-level grants or GRANT OPTION, confirmed by support). Sensitive tables move to their own `sensitive` database: the app login can't reach it and the sensitive login can reach nothing else. Triggers stop every login from editing or deleting audit entries, winding back the seal or changing archive records. Known limit: the app login could empty or drop a whole audit table; this is caught by the nightly seal check and the write-once archive, so the log stays tamper-evident. `finevents:db:privileges` retired; `finevents:db:check` proves the layout on every deployment | Max |
+| 2026-12-04 | Phase 2 answers: pipeline stages Lead → Contacted → Meeting → Proposal sent → Negotiation → Won / Lost; each client has one owner plus co-owners; **deal values and margins are visible to all employees (never freelancers)** for the clients they can see, replacing the per-person deal-values grant for deals (salaries, day rates and bank details still need a grant); email subjects kept 24 months; all employees (not freelancers) may import data | Max |

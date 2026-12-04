@@ -1,6 +1,6 @@
 # Phase 2 plan: CRM (for Max's approval)
 
-Status: **proposed 3 Dec 2026, waiting for Max's approval.** Nothing in this plan is built yet.
+Status: **approved by Max on 4 Dec 2026** (plan merged; answers below). Building starts with step 2a.
 
 Phase 2 from CLAUDE.md §3.1 and §7:
 - clients, contacts and deals;
@@ -22,10 +22,11 @@ All the usual rules apply:
 | Table | What it holds | Who sees it |
 |---|---|---|
 | `clients` (extended) | adds website, status (prospect / client / former), source, and LinkedIn URL | Unchanged from Phase 1: entity scope, plus client members |
+| `client_owners` | one **owner** and any number of **co-owners** per client (decided 4 Dec 2026). Owners and co-owners get the follow-up reminders and can always see the client | Anyone who can see the client |
 | `contacts` | client, name, job title, email(s), phone(s), LinkedIn, notes, owner, source (import / manual / Gmail), opt-out flag | Anyone who can see the contact's client |
 | `deal_stages` | the pipeline steps and their order, plus won/lost flags. The default list is in question 1 | Everyone signed in (names only) |
 | `deals` | client, title, stage, expected date, event or project link, owner, next step and its date | Anyone who can see the client |
-| `deal_financials` *(sensitive database)* | deal value, currency, probability, expected margin | **Deal-values permission** for that entity, as with project budgets |
+| `deal_financials` *(sensitive database)* | deal value, currency, probability, expected margin | **All employees** who can see the client; **never freelancers** (decided 4 Dec 2026). The figures still live in the separate sensitive database |
 | `activities` | the timeline: email, call, meeting or note, with who, when, a subject or summary, and the related client, contact and deal | Anyone who can see the client. Email bodies are **not** stored (see C) |
 | `google_connections` *(sensitive database)* | each person's own Google connection: the scopes granted and an encrypted refresh token; plus connected and revoked dates | Only the person themselves; admins see "connected yes/no" and can revoke |
 | `import_batches`, `import_rows` | each upload: the file's fingerprint (not the file), the column mapping, and each row's result (new / matched / duplicate / skipped / error) | Whoever ran the import, plus leadership |
@@ -34,10 +35,10 @@ All the usual rules apply:
 
 1. **Clients** (extended): a status filter; on each client, the contacts, deals and an activity timeline.
 2. **Contacts**: a searchable list, a contact page with its timeline, and add or edit. Duplicate warning on matching email.
-3. **Pipeline**: a board with one column per stage, where cards are moved between stages (each move is audited), plus a list view. Amounts appear only for people with the deal-values permission; everyone else sees the cards without amounts.
+3. **Pipeline**: a board with one column per stage (Lead → Contacted → Meeting → Proposal sent → Negotiation → Won / Lost), where cards are moved between stages (each move is audited), plus a list view. Amounts and margins appear for employees; freelancers see the cards without amounts.
 4. **Deal page**: details, next step, linked event or project, and timeline.
-5. **Metrics**: deal counts by stage, event and owner. Pipeline and won value by stage, event and month appear only with the deal-values permission.
-6. **Import wizard** (Admins and above):
+5. **Metrics**: deal counts by stage, event and owner, plus pipeline and won value, and margins, by stage, event and month. Values are shown to employees only, never to freelancers.
+6. **Import wizard** (all employees, not freelancers; decided 4 Dec 2026):
    1. upload a CSV (from Google Sheets, Excel or a Google Contacts export);
    2. match its columns to ERP fields;
    3. preview: new rows, likely duplicates (same email, or same company plus name) and errors;
@@ -54,13 +55,13 @@ All the usual rules apply:
 - **Only emails with known client contacts are logged.** A message is logged only if one of its addresses matches a contact in the ERP. Private and internal mail is ignored, and nothing about it is stored.
 - **Logged:** date, direction (sent/received), the FinEvents person, the contact, the subject, and Gmail's message ID (so it can be opened in Gmail).
 - **Schedule:** every 15 minutes, by a background job, which can be switched off per person.
-- **Retention:** subjects older than the retention period (question 4) are removed automatically, as CLAUDE.md §5.3 requires. The rest of the timeline entry stays.
+- **Retention:** subjects older than **24 months** (decided 4 Dec 2026) are removed automatically, as CLAUDE.md §5.3 requires. The rest of the timeline entry stays.
 - **Out of scope here:** drafting client emails from the ERP needs a wider Gmail permission. It's proposed as a later, separate step (2f), so this phase stays read-only.
 
 ## D. Security built in this phase
 
 - Google tokens are encrypted and stored in the sensitive database. They're never logged, never shown, revocable per person, and revoked on offboarding.
-- Deal values and margins sit in the sensitive database, behind the deal-values permission.
+- Deal values and margins sit in the separate sensitive database. Employees see them for the clients they can see; freelancers never do. Salaries, day rates and bank details still need an explicitly granted permission.
 - Imports:
   - only CSV, up to 5 MB;
   - checked row by row;
@@ -88,10 +89,11 @@ All the usual rules apply:
 3. **Google (for step 2d):** in the existing **FinEvents ERP** Google Cloud project, enable the **Gmail API**, and add the Gmail metadata scope to the sign-in screen. Claude gives the steps.
 4. **Production environment** before the first real import: the same set-up as staging (about an hour, with guidance), with Max's approval.
 
-## Questions for Max
+## Max's answers (4 Dec 2026)
 
-1. **Pipeline stages:** is this list right? Lead → Contacted → Meeting → Proposal sent → Negotiation → Won / Lost.
-2. **Client owner:** does each client have one owner, who gets the follow-up alerts?
-3. **Margins:** should seeing margins need the same permission as deal values, or a separate "margins" permission? Separate is stricter: Sarah sees deal values, but should she see margins?
-4. **Retention:** how long should email subject lines stay on the timeline? The suggestion is 24 months.
-5. **Who may import:** Admins and above (suggested), or leadership only?
+1. **Pipeline stages:** Lead → Contacted → Meeting → Proposal sent → Negotiation → Won / Lost.
+2. **Client ownership:** one owner plus any number of co-owners per client. All of them get the reminders.
+3. **Deal values and margins:** visible to **all employees** for the clients they can see, **never to freelancers**. One rule covers both values and margins.
+   - *Still to confirm:* should **project budgets** follow the same rule? Today they need the deal-values permission.
+4. **Email history:** subject lines are kept for 24 months.
+5. **Importing:** all employees, not freelancers.
