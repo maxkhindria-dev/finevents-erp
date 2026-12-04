@@ -95,3 +95,21 @@ All the usual rules apply:
 3. **Margins:** should seeing margins need the same permission as deal values, or a separate "margins" permission? Separate is stricter: Sarah sees deal values, but should she see margins?
 4. **Retention:** how long should email subject lines stay on the timeline? The suggestion is 24 months.
 5. **Who may import:** Admins and above (suggested), or leadership only?
+
+## Progress
+
+| Step | Status | Notes |
+|---|---|---|
+| 2a. Contacts, client owners and co-owners, deals and stages, deal values and margins | In review | See the step 2a notes below. |
+
+### Step 2a notes (decisions made while building)
+- **Owners:** the existing client owner field stays the single **owner**. A new `client_co_owners` list holds the co-owners. Both can always see the client, and owner changes are audited (`client.co_owners_changed`). People can only be picked from those the person making the change can see.
+- **Who may do what:** employees who can see a client may add and edit its contacts and deals, and move deals between stages (each move is audited). Freelancers can read contacts and deals on their own clients, but can't change them and never see amounts. Removing contacts or deals is for those who manage the client (Admins in scope, and leadership); the screens for it come later, with the data-protection (GDPR) tools.
+- **Deal values and margins** are kept in the sensitive database, with value and margin encrypted, in `deal_financials` (added to `SensitiveDatabase::TABLES`). On the forms, money is saved only when the money fields were shown. The pipeline board comes in step 2b.
+- **Colleagues' names** (deal owner, client owner) are shown through a names-only lookup (`App\People\Names`). Ordinary staff can only see their own person record, so without it they would see blanks. Nothing else about colleagues is shown.
+- **Validation:**
+  - LinkedIn links must be linkedin.com addresses;
+  - websites must start with http or https;
+  - phone numbers may contain only digits, spaces and `+ ( ) -`;
+  - emails are stored in lower case. The contact page flags other contacts with the same email; the import step (2c) does full duplicate checks.
+- **Project budgets:** still under the deal-values permission (Phase 1), until Max decides whether they follow the new "employees see values" rule.

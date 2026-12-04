@@ -224,10 +224,12 @@ class Person extends Authenticatable implements HasVisibilityRules
             ->where('project_id', $projectId)->where('person_id', $this->id)->exists();
     }
 
-    /** Member of the client directly, or of any of the client's projects. */
+    /** Owner or co-owner of the client, a member of it directly, or of any of its projects. */
     public function isClientMember(int $clientId): bool
     {
-        return DB::table('client_members')->where('client_id', $clientId)->where('person_id', $this->id)->exists()
+        return DB::table('clients')->where('id', $clientId)->where('owner_person_id', $this->id)->exists()
+            || DB::table('client_co_owners')->where('client_id', $clientId)->where('person_id', $this->id)->exists()
+            || DB::table('client_members')->where('client_id', $clientId)->where('person_id', $this->id)->exists()
             || DB::table('project_members')
                 ->join('projects', 'projects.id', '=', 'project_members.project_id')
                 ->where('projects.client_id', $clientId)

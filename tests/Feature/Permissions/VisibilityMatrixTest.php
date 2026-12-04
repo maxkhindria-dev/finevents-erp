@@ -14,6 +14,10 @@
 
 use App\Access\AccessContext;
 use App\Models\Client;
+use App\Models\Contact;
+use App\Models\Deal;
+use App\Models\DealFinancial;
+use App\Models\DealStage;
 use App\Models\Document;
 use App\Models\Person;
 use App\Models\Project;
@@ -95,6 +99,70 @@ it('shows project budgets only with the deal-values permission', function (?stri
     'unassigned user sees no budgets' => ['user_uk', []],
     'nobody signed in sees no budgets' => [null, []],
 ]);
+
+// --- CRM (Phase 2, decided 4 Dec 2026) -------------------------------------------
+// Contacts and deals follow their client exactly. Deal values and margins:
+// every employee who can see the client; freelancers never.
+
+$clientVisibility = [
+    'owner sees every client' => ['owner', ['CA_FR', 'CX_FR', 'CA_UK', 'CX_UK', 'CA_US', 'CX_US']],
+    'super admin sees every client' => ['super_admin', ['CA_FR', 'CX_FR', 'CA_UK', 'CX_UK', 'CA_US', 'CX_US']],
+    'France admin sees France clients' => ['admin_fr', ['CA_FR', 'CX_FR']],
+    'UK admin sees UK and US clients' => ['admin_uk', ['CA_UK', 'CX_UK', 'CA_US', 'CX_US']],
+    'user sees project client and directly assigned client' => ['user_fr', ['CA_FR', 'CX_FR']],
+    'freelancer sees only their project client' => ['freelancer_fr', ['CA_FR']],
+    'expired freelancer sees nothing' => ['freelancer_expired', []],
+    'suspended user sees nothing' => ['user_suspended', []],
+    'unassigned user sees nothing' => ['user_uk', []],
+    'nobody signed in sees nothing' => [null, []],
+];
+
+it('shows each person exactly the contacts of the clients they can see', function (?string $viewer, array $expected) {
+    assertBothLayers($this->world, $viewer, Contact::class, $this->world->contacts, $expected);
+})->with($clientVisibility);
+
+it('shows each person exactly the deals of the clients they can see', function (?string $viewer, array $expected) {
+    assertBothLayers($this->world, $viewer, Deal::class, $this->world->deals, $expected);
+})->with($clientVisibility);
+
+it('shows deal values and margins to employees who can see the client, never to freelancers', function (?string $viewer, array $expected) {
+    assertBothLayers($this->world, $viewer, DealFinancial::class, $this->world->dealFinancials, $expected);
+})->with([
+    'owner sees every deal value' => ['owner', ['CA_FR', 'CX_FR', 'CA_UK', 'CX_UK', 'CA_US', 'CX_US']],
+    'super admin sees every deal value' => ['super_admin', ['CA_FR', 'CX_FR', 'CA_UK', 'CX_UK', 'CA_US', 'CX_US']],
+    'France admin sees France deal values (no grant needed)' => ['admin_fr', ['CA_FR', 'CX_FR']],
+    'UK admin sees UK and US deal values (expired budget grant is irrelevant)' => ['admin_uk', ['CA_UK', 'CX_UK', 'CA_US', 'CX_US']],
+    'user sees the values of their clients\' deals' => ['user_fr', ['CA_FR', 'CX_FR']],
+    'freelancer never sees deal values, even on their own client' => ['freelancer_fr', []],
+    'expired freelancer sees nothing' => ['freelancer_expired', []],
+    'unassigned user sees nothing' => ['user_uk', []],
+    'nobody signed in sees nothing' => [null, []],
+]);
+
+it('lets owners and co-owners see their client, its contacts, deals and values', function () {
+    $client = $this->world->clients['CA_UK'];
+    app(AccessContext::class)->runAsSystem(function () use ($client) {
+        $client->coOwners()->attach($this->world->people['user_uk']->id);
+        $this->world->clients['CX_US']->forceFill(['owner_person_id' => $this->world->people['user_fr']->id])->save();
+    });
+
+    assertBothLayers($this->world, 'user_uk', Client::class, $this->world->clients, ['CA_UK']);
+    assertBothLayers($this->world, 'user_uk', Contact::class, $this->world->contacts, ['CA_UK']);
+    assertBothLayers($this->world, 'user_uk', Deal::class, $this->world->deals, ['CA_UK']);
+    assertBothLayers($this->world, 'user_uk', DealFinancial::class, $this->world->dealFinancials, ['CA_UK']);
+    assertBothLayers($this->world, 'user_fr', Client::class, $this->world->clients, ['CA_FR', 'CX_FR', 'CX_US']);
+});
+
+it('shows the pipeline stage names to everyone signed in, and to nobody else', function () {
+    $count = fn (?string $viewer) => $viewer === null
+        ? DealStage::query()->count()
+        : app(AccessContext::class)->runAs($this->world->person($viewer), fn () => DealStage::query()->count());
+
+    expect($count('freelancer_fr'))->toBe(7)
+        ->and($count('user_uk'))->toBe(7)
+        ->and($count('user_suspended'))->toBe(0)
+        ->and($count(null))->toBe(0);
+});
 
 it('shows documents by project or client access, and freelancers only freelancer-allowed ones', function (?string $viewer, array $expected) {
     assertBothLayers($this->world, $viewer, Document::class, $this->world->documents, $expected);
