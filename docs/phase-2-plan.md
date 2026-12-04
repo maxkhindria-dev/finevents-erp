@@ -1,6 +1,6 @@
 # Phase 2 plan: CRM (for Max's approval)
 
-Status: **proposed 3 Dec 2026; Max answered the questions on 4 Dec 2026 (see the end). Waiting for Max's final approval.** Nothing in this plan is built yet.
+Status: **approved by Max on 4 Dec 2026** (plan merged; answers below). Building starts with step 2a.
 
 Phase 2 from CLAUDE.md §3.1 and §7:
 - clients, contacts and deals;
