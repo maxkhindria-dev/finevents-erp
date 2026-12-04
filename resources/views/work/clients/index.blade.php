@@ -13,17 +13,18 @@
     </form>
     <div class="table-responsive">
         <table class="table table-hover bg-white align-middle">
-            <thead><tr><th>Client</th><th>Sector</th><th>Entity</th><th>Projects you can see</th></tr></thead>
+            <thead><tr><th>Client</th><th>Status</th><th>Sector</th><th>Entity</th><th>Projects you can see</th></tr></thead>
             <tbody>
                 @forelse ($clients as $client)
                     <tr>
                         <td><a href="{{ route('clients.show', $client) }}">{{ $client->name }}</a></td>
+                        <td>{{ ucfirst($client->status) }}</td>
                         <td>{{ $client->sector ?? '—' }}</td>
                         <td>{{ $client->entity?->code }}</td>
                         <td>{{ $client->projects_count }}</td>
                     </tr>
                 @empty
-                    <tr><td colspan="4" class="text-muted">No clients to show.</td></tr>
+                    <tr><td colspan="5" class="text-muted">No clients to show.</td></tr>
                 @endforelse
             </tbody>
         </table>

@@ -9,6 +9,9 @@ use App\Access\AccessContext;
 use App\Enums\Role;
 use App\Enums\SensitiveField;
 use App\Models\Client;
+use App\Models\Contact;
+use App\Models\Deal;
+use App\Models\DealStage;
 use App\Models\Person;
 use App\Models\Project;
 use App\Models\SensitiveGrant;
@@ -171,3 +174,55 @@ it('refuses every action to suspended, offboarded or expired people', function (
         ->and($gate->allows('create', [Project::class, $this->world->entities['FR']]))->toBeFalse()
         ->and($gate->allows('view', $person))->toBeFalse();
 })->with(['suspended', 'offboarded', 'expired']);
+
+// --- CRM: contacts, deals and their money (Phase 2) ---------------------------
+
+it('controls who can add contacts and deals to a client', function (string $actor, string $client, bool $expected) {
+    $target = $this->world->clients[$client];
+
+    expect(can($this->world, $actor, 'create', [Contact::class, $target]))->toBe($expected)
+        ->and(can($this->world, $actor, 'create', [Deal::class, $target]))->toBe($expected);
+})->with([
+    'owner, any client' => ['owner', 'CX_US', true],
+    'France admin, France client' => ['admin_fr', 'CX_FR', true],
+    'France admin, UK client' => ['admin_fr', 'CA_UK', false],
+    'user, a client they can see' => ['user_fr', 'CX_FR', true],
+    'user, a client they cannot see' => ['user_fr', 'CA_UK', false],
+    'freelancer, even their own client' => ['freelancer_fr', 'CA_FR', false],
+    'suspended user' => ['user_suspended', 'CA_FR', false],
+]);
+
+it('controls who can edit contacts, move deals and change deal values', function (string $actor, string $client, bool $expected) {
+    expect(can($this->world, $actor, 'update', $this->world->contacts[$client]))->toBe($expected)
+        ->and(can($this->world, $actor, 'update', $this->world->deals[$client]))->toBe($expected)
+        ->and(can($this->world, $actor, 'update', $this->world->dealFinancials[$client]))->toBe($expected);
+})->with([
+    'super admin, any client' => ['super_admin', 'CA_FR', true],
+    'UK admin, US client (extra entity)' => ['admin_uk', 'CX_US', true],
+    'UK admin, France client' => ['admin_uk', 'CA_FR', false],
+    'user, a client they can see' => ['user_fr', 'CA_FR', true],
+    'user, a client they cannot see' => ['user_fr', 'CX_UK', false],
+    'freelancer, even their own client' => ['freelancer_fr', 'CA_FR', false],
+]);
+
+it('lets only those who manage a client remove its contacts and deals', function (string $actor, bool $expected) {
+    expect(can($this->world, $actor, 'delete', $this->world->contacts['CA_FR']))->toBe($expected)
+        ->and(can($this->world, $actor, 'delete', $this->world->deals['CA_FR']))->toBe($expected);
+})->with([
+    'owner' => ['owner', true],
+    'France admin' => ['admin_fr', true],
+    'UK admin' => ['admin_uk', false],
+    'user who can see the client' => ['user_fr', false],
+    'freelancer' => ['freelancer_fr', false],
+]);
+
+it('lets only leadership change the pipeline stages', function (string $actor, bool $expected) {
+    $stage = app(AccessContext::class)->runAsSystem(fn () => DealStage::query()->firstOrFail());
+
+    expect(can($this->world, $actor, 'update', $stage))->toBe($expected);
+})->with([
+    'owner' => ['owner', true],
+    'super admin' => ['super_admin', true],
+    'admin' => ['admin_fr', false],
+    'user' => ['user_fr', false],
+]);

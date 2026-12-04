@@ -5,6 +5,9 @@ namespace Tests\Support;
 use App\Access\AccessContext;
 use App\Enums\SensitiveField;
 use App\Models\Client;
+use App\Models\Contact;
+use App\Models\Deal;
+use App\Models\DealFinancial;
 use App\Models\Document;
 use App\Models\Entity;
 use App\Models\Person;
@@ -53,6 +56,15 @@ final class AccessWorld
     /** @var array<string, Document> */
     public array $documents = [];
 
+    /** @var array<string, Contact> One contact per client, named like the client (CA_FR …). */
+    public array $contacts = [];
+
+    /** @var array<string, Deal> One deal per client, named like the client. */
+    public array $deals = [];
+
+    /** @var array<string, DealFinancial> The money of each deal, named like the client. */
+    public array $dealFinancials = [];
+
     public static function build(): self
     {
         return app(AccessContext::class)->runAsSystem(function (): self {
@@ -87,6 +99,9 @@ final class AccessWorld
                     $w->clients["C{$kind}_{$code}"] = $client;
                     $w->projects["{$kind}_{$code}"] = $project;
                     $w->financials["{$kind}_{$code}"] = ProjectFinancial::factory()->create(['project_id' => $project->id]);
+                    $w->contacts["C{$kind}_{$code}"] = Contact::factory()->create(['client_id' => $client->id, 'full_name' => "Contact of C{$kind}_{$code}"]);
+                    $w->deals["C{$kind}_{$code}"] = $deal = Deal::factory()->create(['client_id' => $client->id, 'title' => "Deal with C{$kind}_{$code}"]);
+                    $w->dealFinancials["C{$kind}_{$code}"] = DealFinancial::factory()->create(['deal_id' => $deal->id]);
                 }
             }
 

@@ -5,6 +5,8 @@ use App\Http\Controllers\Auth\GoogleSignInController;
 use App\Http\Controllers\Auth\PasskeyController;
 use App\Http\Controllers\Auth\SignOutController;
 use App\Http\Controllers\Auth\TwoFactorController;
+use App\Http\Controllers\Crm\ContactController;
+use App\Http\Controllers\Crm\DealController;
 use App\Http\Controllers\People\PeopleController;
 use App\Http\Controllers\People\PersonAccessController;
 use App\Http\Controllers\Security\AccessReviewController;
@@ -84,6 +86,22 @@ Route::middleware('auth')->group(function () {
     Route::get('/clients/{client}/edit', [ClientController::class, 'edit'])->middleware('can:update,client')->name('clients.edit');
     Route::put('/clients/{client}', [ClientController::class, 'update'])->middleware('can:update,client')->name('clients.update');
     Route::put('/clients/{client}/members', [ClientController::class, 'setMembers'])->middleware('can:update,client')->name('clients.members');
+    Route::put('/clients/{client}/owners', [ClientController::class, 'setOwners'])->middleware('can:update,client')->name('clients.owners');
+
+    // CRM (Phase 2). Lists show only what the viewer may see; creating needs the client to be visible and the viewer to be an employee.
+    Route::get('/contacts', [ContactController::class, 'index'])->middleware('can:viewAny,App\\Models\\Contact')->name('contacts.index');
+    Route::get('/contacts/new', [ContactController::class, 'create'])->middleware('can:viewAny,App\\Models\\Contact')->name('contacts.create');
+    Route::post('/contacts', [ContactController::class, 'store'])->middleware('can:viewAny,App\\Models\\Contact')->name('contacts.store');
+    Route::get('/contacts/{contact}', [ContactController::class, 'show'])->middleware('can:view,contact')->name('contacts.show');
+    Route::get('/contacts/{contact}/edit', [ContactController::class, 'edit'])->middleware('can:update,contact')->name('contacts.edit');
+    Route::put('/contacts/{contact}', [ContactController::class, 'update'])->middleware('can:update,contact')->name('contacts.update');
+
+    Route::get('/deals', [DealController::class, 'index'])->middleware('can:viewAny,App\\Models\\Deal')->name('deals.index');
+    Route::get('/deals/new', [DealController::class, 'create'])->middleware('can:viewAny,App\\Models\\Deal')->name('deals.create');
+    Route::post('/deals', [DealController::class, 'store'])->middleware('can:viewAny,App\\Models\\Deal')->name('deals.store');
+    Route::get('/deals/{deal}', [DealController::class, 'show'])->middleware('can:view,deal')->name('deals.show');
+    Route::get('/deals/{deal}/edit', [DealController::class, 'edit'])->middleware('can:update,deal')->name('deals.edit');
+    Route::put('/deals/{deal}', [DealController::class, 'update'])->middleware('can:update,deal')->name('deals.update');
 
     Route::get('/projects', [ProjectController::class, 'index'])->middleware('can:viewAny,App\\Models\\Project')->name('projects.index');
     Route::get('/projects/new', [ProjectController::class, 'create'])->middleware('can:viewAny,App\\Models\\Project')->name('projects.create');

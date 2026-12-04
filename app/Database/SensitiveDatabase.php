@@ -14,7 +14,7 @@ namespace App\Database;
 final class SensitiveDatabase
 {
     /** Every table holding sensitive values. A new one is created with migrationConnection(). */
-    public const TABLES = ['project_financials'];
+    public const TABLES = ['project_financials', 'deal_financials'];
 
     /** The connection the running app reads and writes sensitive tables through. */
     public static function connection(): ?string

@@ -26,6 +26,8 @@
                 @auth
                     <ul class="navbar-nav me-auto">
                         <li class="nav-item"><a class="nav-link" href="{{ route('clients.index') }}">Clients</a></li>
+                        <li class="nav-item"><a class="nav-link" href="{{ route('contacts.index') }}">Contacts</a></li>
+                        <li class="nav-item"><a class="nav-link" href="{{ route('deals.index') }}">Deals</a></li>
                         <li class="nav-item"><a class="nav-link" href="{{ route('projects.index') }}">Projects</a></li>
                         @can('viewAny', \App\Models\Person::class)
                             <li class="nav-item"><a class="nav-link" href="{{ route('people.index') }}">People</a></li>
